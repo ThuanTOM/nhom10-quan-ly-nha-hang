@@ -40,7 +40,14 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
 
   const hd = daThanhToan || hoaDon
   const bt = daThanhToan
-    ? { tamTinh: hd.tamTinh, tienGiam: hd.tienGiam, tienVat: hd.tienVat, tongTien: hd.tongTien, giamGiaPhanTram: hd.giamGiaPhanTram }
+    ? {
+        tamTinh: hd.tamTinh,
+        tienGiam: hd.tienGiam,
+        tienVat: hd.tienVat,
+        tongTien: hd.tongTien,
+        giamGiaPhanTram: hd.giamGiaPhanTram,
+        vatPhanTram: bangTinh?.vatPhanTram,
+      }
     : bangTinh
 
   return (
