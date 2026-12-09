@@ -56,6 +56,16 @@ th { color: var(--phu); font-weight: 600; background: #f8fafc; }
 td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; }
 .hang-cong-cu { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
 
+.luoi-2-cot { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: 16px; align-items: start; }
+.nhan { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.nhan-xanh { background: var(--xanh-nhat); color: var(--xanh); }
+.nhan-do { background: var(--do-nhat); color: var(--do); }
+.nhan-vang { background: var(--vang-nhat); color: var(--vang); }
+
+@media (max-width: 900px) {
+  .luoi-2-cot { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 640px) {
   .thanh-tren { padding: 10px 12px; }
   .noi-dung { padding: 12px; }

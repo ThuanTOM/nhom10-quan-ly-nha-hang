@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import { goiApi, layToken, luuToken } from './api'
 import DangNhap from './pages/DangNhap'
+import QuanLyBan from './pages/QuanLyBan'
 
 const TEN_VAI_TRO = {
   QUAN_LY: 'Quản lý',
@@ -18,7 +19,9 @@ const MENU = [
   { key: 'bao-cao', ten: 'Báo cáo', vaiTro: ['QUAN_LY'] },
 ]
 
-const TRANG = {}
+const TRANG = {
+  'quan-ly-ban': QuanLyBan,
+}
 
 function ChuaCo({ ten }) {
   return <div className="the">Chức năng “{ten}” đang được phát triển.</div>
