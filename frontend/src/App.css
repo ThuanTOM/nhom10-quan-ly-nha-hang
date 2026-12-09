@@ -62,8 +62,27 @@ td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; }
 .nhan-do { background: var(--do-nhat); color: var(--do); }
 .nhan-vang { background: var(--vang-nhat); color: var(--vang); }
 
+/* --- So do ban (KAN-14) --- */
+.luoi-so-do { display: grid; grid-template-columns: 1fr minmax(340px, 440px); gap: 16px; align-items: start; }
+.khu-vuc { margin-bottom: 18px; }
+.khu-vuc h3 { font-size: 15px; color: var(--phu); }
+.luoi-ban { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.o-ban { font: inherit; display: grid; gap: 2px; justify-items: start; text-align: left; padding: 12px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; min-height: 86px; }
+.o-ban span { font-size: 13px; }
+.o-ban.trong { background: #fff; border-color: #bbf7d0; }
+.o-ban.co-khach { background: #fff1f2; border-color: #fecaca; }
+.o-ban.dang-chon { border-color: var(--chinh); box-shadow: 0 0 0 3px #fed7aa; }
+.chu-thich { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--phu); margin-bottom: 10px; }
+.o-mau { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 2px solid; }
+.o-trong { background: #fff; border-color: #bbf7d0; }
+.o-co-khach { background: #fff1f2; border-color: #fecaca; }
+.bang-goi-mon { position: sticky; top: 12px; }
+.ghi-chu { font-size: 12px; color: var(--vang); font-style: italic; }
+tfoot th { background: #fff7ed; }
+
 @media (max-width: 900px) {
-  .luoi-2-cot { grid-template-columns: 1fr; }
+  .luoi-2-cot, .luoi-so-do { grid-template-columns: 1fr; }
+  .bang-goi-mon { position: static; }
 }
 
 @media (max-width: 640px) {
