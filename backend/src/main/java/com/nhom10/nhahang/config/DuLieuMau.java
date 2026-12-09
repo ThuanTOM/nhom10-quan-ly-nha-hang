@@ -6,9 +6,13 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import com.nhom10.nhahang.entity.Ban;
+import com.nhom10.nhahang.entity.KhuVuc;
 import com.nhom10.nhahang.entity.MonAn;
 import com.nhom10.nhahang.entity.NhanVien;
 import com.nhom10.nhahang.entity.VaiTro;
+import com.nhom10.nhahang.repository.BanRepository;
+import com.nhom10.nhahang.repository.KhuVucRepository;
 import com.nhom10.nhahang.repository.MonAnRepository;
 import com.nhom10.nhahang.repository.NhanVienRepository;
 
@@ -20,12 +24,16 @@ public class DuLieuMau implements CommandLineRunner {
 
     private final NhanVienRepository nhanVienRepository;
     private final MonAnRepository monAnRepository;
+    private final KhuVucRepository khuVucRepository;
+    private final BanRepository banRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DuLieuMau(NhanVienRepository nhanVienRepository, MonAnRepository monAnRepository,
-            PasswordEncoder passwordEncoder) {
+            KhuVucRepository khuVucRepository, BanRepository banRepository, PasswordEncoder passwordEncoder) {
         this.nhanVienRepository = nhanVienRepository;
         this.monAnRepository = monAnRepository;
+        this.khuVucRepository = khuVucRepository;
+        this.banRepository = banRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -46,6 +54,19 @@ public class DuLieuMau implements CommandLineRunner {
             monAnRepository.save(new MonAn(null, "Trà đá", new BigDecimal("5000"), true));
             monAnRepository.save(new MonAn(null, "Nước cam", new BigDecimal("30000"), true));
             monAnRepository.save(new MonAn(null, "Lẩu thái", new BigDecimal("250000"), false));
+        }
+        if (khuVucRepository.count() == 0) {
+            KhuVuc tangTret = khuVucRepository.save(new KhuVuc("Tầng trệt"));
+            KhuVuc sanVuon = khuVucRepository.save(new KhuVuc("Sân vườn"));
+            KhuVuc vip = khuVucRepository.save(new KhuVuc("Phòng VIP"));
+            for (int i = 1; i <= 6; i++) {
+                banRepository.save(new Ban("Bàn " + i, 4, tangTret));
+            }
+            for (int i = 7; i <= 10; i++) {
+                banRepository.save(new Ban("Bàn " + i, 6, sanVuon));
+            }
+            banRepository.save(new Ban("VIP 1", 10, vip));
+            banRepository.save(new Ban("VIP 2", 12, vip));
         }
     }
 }
