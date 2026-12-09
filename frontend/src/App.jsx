@@ -3,6 +3,7 @@ import './App.css'
 import { goiApi, layToken, luuToken } from './api'
 import DangNhap from './pages/DangNhap'
 import QuanLyBan from './pages/QuanLyBan'
+import SoDoBan from './pages/SoDoBan'
 
 const TEN_VAI_TRO = {
   QUAN_LY: 'Quản lý',
@@ -20,6 +21,7 @@ const MENU = [
 ]
 
 const TRANG = {
+  'so-do-ban': SoDoBan,
   'quan-ly-ban': QuanLyBan,
 }
 
