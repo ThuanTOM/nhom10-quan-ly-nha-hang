@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import { goiApi, layToken, luuToken } from './api'
 import DangNhap from './pages/DangNhap'
+import ManHinhBep from './pages/ManHinhBep'
 import QuanLyBan from './pages/QuanLyBan'
 import SoDoBan from './pages/SoDoBan'
 
@@ -22,6 +23,7 @@ const MENU = [
 
 const TRANG = {
   'so-do-ban': SoDoBan,
+  bep: ManHinhBep,
   'quan-ly-ban': QuanLyBan,
 }
 
