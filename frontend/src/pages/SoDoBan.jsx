@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
 import { dinhDangTien, goiApi } from '../api'
+import ThanhToan from './ThanhToan'
 
 const TEN_TRANG_THAI_BEP = { CHO_LAM: 'Chờ làm', DANG_LAM: 'Đang làm', DA_XONG: 'Đã xong' }
 const LOP_TRANG_THAI_BEP = { CHO_LAM: 'nhan nhan-vang', DANG_LAM: 'nhan nhan-do', DA_XONG: 'nhan nhan-xanh' }
 
-// KAN-14: so do ban, mo ban, goi mon.
-export default function SoDoBan() {
+// KAN-14: so do ban, mo ban, goi mon. KAN-16: nut thanh toan cho Thu ngan/Quan ly.
+export default function SoDoBan({ nguoiDung }) {
   const [soDo, setSoDo] = useState([])
   const [monAn, setMonAn] = useState([])
   const [chon, setChon] = useState(null) // maBan dang chon
   const [hoaDon, setHoaDon] = useState(null)
   const [formMon, setFormMon] = useState({ maMon: '', soLuong: 1, ghiChu: '' })
   const [thongBao, setThongBao] = useState(null)
+  const [dangThanhToan, setDangThanhToan] = useState(false)
+
+  const duocThanhToan = ['QUAN_LY', 'THU_NGAN'].includes(nguoiDung.vaiTro)
 
   const taiSoDo = useCallback(() => goiApi('/so-do-ban').then(setSoDo), [])
 
@@ -220,10 +224,27 @@ export default function SoDoBan() {
                   Hủy mở bàn
                 </button>
               )}
+              {duocThanhToan && hoaDon.chiTiet.length > 0 && (
+                <button className="nut nut-xanh" onClick={() => setDangThanhToan(true)}>
+                  Thanh toán
+                </button>
+              )}
             </div>
           </>
         )}
       </aside>
+
+      {dangThanhToan && hoaDon && (
+        <ThanhToan
+          hoaDon={hoaDon}
+          onDong={() => setDangThanhToan(false)}
+          onXong={() => {
+            setDangThanhToan(false)
+            setHoaDon(null)
+            taiSoDo()
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -80,6 +80,18 @@ td.so, th.so { text-align: right; font-variant-numeric: tabular-nums; }
 .ghi-chu { font-size: 12px; color: var(--vang); font-style: italic; }
 tfoot th { background: #fff7ed; }
 
+/* --- Thanh toan (KAN-16) --- */
+.nen-mo { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: grid; place-items: center; padding: 16px; z-index: 10; }
+.hop-thoai { width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; }
+.bang-tong { margin-top: 8px; }
+.bang-tong td { border-bottom: 0; padding: 4px 10px; }
+.dong-tong td { font-size: 18px; font-weight: 700; color: var(--chinh-dam); border-top: 2px solid var(--vien); padding-top: 8px; }
+@media print {
+  body * { visibility: hidden; }
+  .hoa-don-in, .hoa-don-in * { visibility: visible; }
+  .hoa-don-in { position: absolute; left: 0; top: 0; width: 100%; }
+}
+
 /* --- Man hinh bep (KAN-15) --- */
 .luoi-bep { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
 .the-mon { border: 1px solid var(--vien); border-left: 4px solid #fdba74; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
