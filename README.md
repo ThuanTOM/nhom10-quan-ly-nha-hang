@@ -33,6 +33,18 @@ npm install
 npm run dev                     # http://localhost:5173
 ```
 
+## Tài khoản mẫu (chỉ dùng khi chạy thử)
+Dữ liệu mẫu được nạp tự động mỗi lần backend khởi động với H2. Mật khẩu chung: `123456`.
+
+| Tên đăng nhập | Vai trò | Thấy các màn hình |
+|---|---|---|
+| `quanly` | Quản lý | Sơ đồ bàn, Bếp, Quản lý bàn, Thực đơn, Nhân viên, Báo cáo |
+| `thungan` | Thu ngân | Sơ đồ bàn (thanh toán) |
+| `phucvu` | Phục vụ | Sơ đồ bàn (mở bàn, gọi món) |
+| `bep` | Bếp | Bếp |
+
+API dùng token: gọi `POST /api/auth/login` để lấy `token`, sau đó gửi header `Authorization: Bearer <token>`.
+
 ## Quy ước làm việc
 - Không commit thẳng lên `main`. Mỗi việc tạo một nhánh từ `develop`:
   `feature/KAN-<số>-<mo-ta-ngan>`, ví dụ `feature/KAN-5-api-mon-an`.
