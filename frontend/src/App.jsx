@@ -4,6 +4,7 @@ import { goiApi, layToken, luuToken } from './api'
 import BaoCao from './pages/BaoCao'
 import DangNhap from './pages/DangNhap'
 import ManHinhBep from './pages/ManHinhBep'
+import NhanVien from './pages/NhanVien'
 import QuanLyBan from './pages/QuanLyBan'
 import SoDoBan from './pages/SoDoBan'
 import ThucDon from './pages/ThucDon'
@@ -21,6 +22,7 @@ const MENU = [
   { key: 'bep', ten: 'Bếp', vaiTro: ['QUAN_LY', 'BEP'] },
   { key: 'quan-ly-ban', ten: 'Quản lý bàn', vaiTro: ['QUAN_LY'] },
   { key: 'thuc-don', ten: 'Thực đơn', vaiTro: ['QUAN_LY'] },
+  { key: 'nhan-vien', ten: 'Nhân viên', vaiTro: ['QUAN_LY'] },
   { key: 'bao-cao', ten: 'Báo cáo', vaiTro: ['QUAN_LY'] },
 ]
 
@@ -29,6 +31,7 @@ const TRANG = {
   bep: ManHinhBep,
   'quan-ly-ban': QuanLyBan,
   'thuc-don': ThucDon,
+  'nhan-vien': NhanVien,
   'bao-cao': BaoCao,
 }
 

@@ -38,7 +38,7 @@ Dữ liệu mẫu được nạp tự động mỗi lần backend khởi động
 
 | Tên đăng nhập | Vai trò | Thấy các màn hình |
 |---|---|---|
-| `quanly` | Quản lý | Sơ đồ bàn, Bếp, Quản lý bàn, Báo cáo |
+| `quanly` | Quản lý | Sơ đồ bàn, Bếp, Quản lý bàn, Thực đơn, Nhân viên, Báo cáo |
 | `thungan` | Thu ngân | Sơ đồ bàn (thanh toán) |
 | `phucvu` | Phục vụ | Sơ đồ bàn (mở bàn, gọi món) |
 | `bep` | Bếp | Bếp |

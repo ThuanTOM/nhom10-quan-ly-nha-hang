@@ -72,6 +72,11 @@ public class AuthService {
         }
     }
 
+    /** KAN-19: huy moi phien cua mot nhan vien (khi bi khoa, doi vai tro, dat lai mat khau). */
+    public void dangXuatTatCa(Long maNV) {
+        phienTheoToken.values().removeIf(p -> p.maNV().equals(maNV));
+    }
+
     public record KetQuaDangNhap(String token, PhienDangNhap phien) {
     }
 }
