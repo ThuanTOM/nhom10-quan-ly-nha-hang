@@ -6,6 +6,7 @@ import DangNhap from './pages/DangNhap'
 import ManHinhBep from './pages/ManHinhBep'
 import QuanLyBan from './pages/QuanLyBan'
 import SoDoBan from './pages/SoDoBan'
+import ThucDon from './pages/ThucDon'
 
 const TEN_VAI_TRO = {
   QUAN_LY: 'Quản lý',
@@ -19,6 +20,7 @@ const MENU = [
   { key: 'so-do-ban', ten: 'Sơ đồ bàn', vaiTro: ['QUAN_LY', 'PHUC_VU', 'THU_NGAN'] },
   { key: 'bep', ten: 'Bếp', vaiTro: ['QUAN_LY', 'BEP'] },
   { key: 'quan-ly-ban', ten: 'Quản lý bàn', vaiTro: ['QUAN_LY'] },
+  { key: 'thuc-don', ten: 'Thực đơn', vaiTro: ['QUAN_LY'] },
   { key: 'bao-cao', ten: 'Báo cáo', vaiTro: ['QUAN_LY'] },
 ]
 
@@ -26,6 +28,7 @@ const TRANG = {
   'so-do-ban': SoDoBan,
   bep: ManHinhBep,
   'quan-ly-ban': QuanLyBan,
+  'thuc-don': ThucDon,
   'bao-cao': BaoCao,
 }
 
