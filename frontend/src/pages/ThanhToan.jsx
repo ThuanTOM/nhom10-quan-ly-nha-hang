@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { dinhDangTien, goiApi } from '../api'
 
-const HINH_THUC = { TIEN_MAT: 'Tiền mặt', CHUYEN_KHOAN: 'Chuyển khoản', THE: 'Thẻ' }
+const HINH_THUC = { TIEN_MAT: 'Tiền mặt', CHUYEN_KHOAN: 'Chuyển khoản', THE: 'Thẻ', VNPAY: 'VNPay' }
 
 // KAN-16: hop thoai thanh toan: nhap giam gia, xem truoc tong tien, chon hinh thuc, xac nhan, in hoa don.
 export default function ThanhToan({ hoaDon, onDong, onXong }) {
@@ -11,6 +11,14 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
   const [loi, setLoi] = useState('')
   const [daThanhToan, setDaThanhToan] = useState(null)
   const [dangGui, setDangGui] = useState(false)
+  const [coVnPay, setCoVnPay] = useState(false)
+
+  // KAN-22: chi cho chon VNPay khi may chu da cau hinh ma TMN + chuoi bi mat.
+  useEffect(() => {
+    goiApi('/vnpay/cau-hinh')
+      .then((c) => setCoVnPay(c.daCauHinh))
+      .catch(() => setCoVnPay(false))
+  }, [])
 
   useEffect(() => {
     setLoi('')
@@ -26,6 +34,11 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
     setDangGui(true)
     setLoi('')
     try {
+      if (hinhThuc === 'VNPAY') {
+        const { url } = await goiApi(`/hoa-don/${hoaDon.maHD}/vnpay?giamGia=${Number(giamGia) || 0}`, { method: 'POST' })
+        window.location.href = url // chuyen sang trang VNPay; VNPay tra ve /vnpay-ket-qua
+        return
+      }
       const hd = await goiApi(`/hoa-don/${hoaDon.maHD}/thanh-toan`, {
         method: 'POST',
         body: { giamGiaPhanTram: Number(giamGia) || 0, hinhThuc },
@@ -125,8 +138,8 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
               Hình thức
               <select value={hinhThuc} onChange={(e) => setHinhThuc(e.target.value)}>
                 {Object.entries(HINH_THUC).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
+                  <option key={k} value={k} disabled={k === 'VNPAY' && !coVnPay}>
+                    {k === 'VNPAY' ? (coVnPay ? 'VNPay (trực tuyến)' : 'VNPay (chưa cấu hình)') : v}
                   </option>
                 ))}
               </select>
@@ -151,7 +164,7 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
                 Hủy
               </button>
               <button className="nut nut-xanh" onClick={xacNhan} disabled={dangGui || !bangTinh}>
-                {dangGui ? 'Đang xử lý...' : 'Xác nhận thanh toán'}
+                {dangGui ? 'Đang xử lý...' : hinhThuc === 'VNPAY' ? 'Chuyển sang VNPay' : 'Xác nhận thanh toán'}
               </button>
             </>
           )}

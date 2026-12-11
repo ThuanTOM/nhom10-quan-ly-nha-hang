@@ -111,6 +111,24 @@ section h3 { font-size: 15px; }
 .the-mon.tre { border-left-color: var(--do); background: #fff7f7; }
 .the-mon-dau, .the-mon-cuoi { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 
+/* --- Chatbot (KAN-21) --- */
+.nut-chat { position: fixed; right: 20px; bottom: 20px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--chinh); color: #fff; font-size: 24px; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.2); z-index: 20; }
+.nut-chat:hover { background: var(--chinh-dam); }
+.khung-chat { position: fixed; right: 20px; bottom: 20px; width: min(380px, calc(100vw - 24px)); height: min(560px, calc(100vh - 40px)); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--vien); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18); z-index: 20; overflow: hidden; }
+.khung-chat header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--vien); background: #fff7ed; }
+.khung-chat header strong { flex: 1; }
+.ds-tin-nhan { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--nen); }
+.tin-nhan { max-width: 85%; padding: 8px 11px; border-radius: 10px; font-size: 14px; line-height: 1.45; white-space: pre-line; }
+.tin-nhan.bot { align-self: flex-start; background: #fff; border: 1px solid var(--vien); }
+.tin-nhan.toi { align-self: flex-end; background: var(--chinh); color: #fff; }
+.tin-nhan.loi { background: var(--do-nhat); color: var(--do); border-color: #fca5a5; }
+.tin-nhan.dang-go { color: var(--phu); font-style: italic; }
+.goi-y-chat { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px 0; }
+.goi-y-chat button { font: inherit; font-size: 12px; white-space: nowrap; border: 1px solid #fdba74; background: #fff7ed; color: var(--chinh-dam); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.o-nhap-chat { display: flex; gap: 8px; padding: 10px; }
+.o-nhap-chat input { flex: 1; min-width: 0; }
+@media print { .nut-chat, .khung-chat { display: none; } }
+
 @media (max-width: 900px) {
   .luoi-2-cot, .luoi-so-do, .luoi-bep { grid-template-columns: 1fr; }
   .bang-goi-mon { position: static; }

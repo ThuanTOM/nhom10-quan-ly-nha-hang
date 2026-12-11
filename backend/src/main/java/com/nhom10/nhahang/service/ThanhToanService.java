@@ -3,6 +3,7 @@ package com.nhom10.nhahang.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -50,19 +51,25 @@ public class ThanhToanService {
         return tinhTien(goiMonService.layHoaDon(maHD).tinhTamTinh(), giamGiaPhanTram);
     }
 
+    /** Thanh toan tai quay (tien mat / chuyen khoan / the). VNPay di qua VnPayService. */
     public HoaDon thanhToan(Long maHD, int giamGiaPhanTram, String hinhThuc, String thuNgan) {
-        HoaDon hd = goiMonService.layHoaDonDangPhucVu(maHD);
-        if (hd.getChiTiet().isEmpty()) {
-            throw LoiNghiepVu.khongHopLe("Hóa đơn chưa có món nào");
-        }
-        long chuaXong = hd.getChiTiet().stream().filter(c -> c.getTrangThaiBep() != TrangThaiBep.DA_XONG).count();
-        if (chuaXong > 0) {
-            throw new LoiNghiepVu(HttpStatus.CONFLICT,
-                    "Còn " + chuaXong + " món bếp chưa làm xong, chưa thanh toán được");
-        }
         if (hinhThuc == null || !HINH_THUC.contains(hinhThuc)) {
             throw LoiNghiepVu.khongHopLe("Hình thức thanh toán không hợp lệ");
         }
+        return ghiNhan(maHD, giamGiaPhanTram, hinhThuc, thuNgan);
+    }
+
+    /** Kiem tra hoa don thanh toan duoc chua va tra ve bang tinh (dung truoc khi chuyen sang VNPay). */
+    public BangTinh kiemTraTruocThanhToan(Long maHD, int giamGiaPhanTram) {
+        HoaDon hd = goiMonService.layHoaDonDangPhucVu(maHD);
+        kiemTra(hd);
+        return tinhTien(hd.tinhTamTinh(), giamGiaPhanTram);
+    }
+
+    /** Ghi nhan hoa don da thanh toan; hinhThuc da duoc noi goi kiem tra. */
+    HoaDon ghiNhan(Long maHD, int giamGiaPhanTram, String hinhThuc, String thuNgan) {
+        HoaDon hd = goiMonService.layHoaDonDangPhucVu(maHD);
+        kiemTra(hd);
         BangTinh bt = tinhTien(hd.tinhTamTinh(), giamGiaPhanTram);
         hd.setGiamGiaPhanTram(giamGiaPhanTram);
         hd.setTamTinh(bt.tamTinh());
@@ -75,6 +82,24 @@ public class ThanhToanService {
         hd.setTrangThai(TrangThaiHoaDon.DA_THANH_TOAN);
         hd.getBan().setTrangThai(TrangThaiBan.TRONG);
         return hd;
+    }
+
+    private static void kiemTra(HoaDon hd) {
+        vanDeTruocThanhToan(hd).ifPresent(vanDe -> {
+            throw new LoiNghiepVu(hd.getChiTiet().isEmpty() ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT, vanDe);
+        });
+    }
+
+    /** Ly do hoa don (dang phuc vu) chua thanh toan duoc; rong neu thanh toan duoc. Khong nem loi. */
+    static Optional<String> vanDeTruocThanhToan(HoaDon hd) {
+        if (hd.getChiTiet().isEmpty()) {
+            return Optional.of("Hóa đơn chưa có món nào");
+        }
+        long chuaXong = hd.getChiTiet().stream().filter(c -> c.getTrangThaiBep() != TrangThaiBep.DA_XONG).count();
+        if (chuaXong > 0) {
+            return Optional.of("Còn " + chuaXong + " món bếp chưa làm xong, chưa thanh toán được");
+        }
+        return Optional.empty();
     }
 
     private static BigDecimal phanTram(BigDecimal soTien, int phanTram) {

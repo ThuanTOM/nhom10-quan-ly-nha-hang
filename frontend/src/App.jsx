@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { goiApi, layToken, luuToken } from './api'
+import Chatbot from './components/Chatbot'
 import BaoCao from './pages/BaoCao'
 import DangNhap from './pages/DangNhap'
 import ManHinhBep from './pages/ManHinhBep'
@@ -8,6 +9,7 @@ import NhanVien from './pages/NhanVien'
 import QuanLyBan from './pages/QuanLyBan'
 import SoDoBan from './pages/SoDoBan'
 import ThucDon from './pages/ThucDon'
+import KetQuaVnPay from './pages/KetQuaVnPay'
 
 const TEN_VAI_TRO = {
   QUAN_LY: 'Quản lý',
@@ -43,6 +45,8 @@ export default function App() {
   const [nguoiDung, setNguoiDung] = useState(null)
   const [dangKiemTra, setDangKiemTra] = useState(Boolean(layToken()))
   const [trang, setTrang] = useState(null)
+  // KAN-22: VNPay chuyen ve /vnpay-ket-qua?vnp_...
+  const [ketQuaVnPay, setKetQuaVnPay] = useState(window.location.pathname === '/vnpay-ket-qua')
 
   // Mo lai trang: dung token cu de lay thong tin nguoi dung.
   useEffect(() => {
@@ -96,8 +100,20 @@ export default function App() {
         </div>
       </header>
       <main className="noi-dung">
-        {Trang ? <Trang nguoiDung={nguoiDung} /> : <ChuaCo ten={trangHienTai?.ten} />}
+        {ketQuaVnPay ? (
+          <KetQuaVnPay
+            onXong={() => {
+              window.history.replaceState(null, '', '/')
+              setKetQuaVnPay(false)
+            }}
+          />
+        ) : Trang ? (
+          <Trang nguoiDung={nguoiDung} />
+        ) : (
+          <ChuaCo ten={trangHienTai?.ten} />
+        )}
       </main>
+      <Chatbot key={nguoiDung.tenDangNhap} nguoiDung={nguoiDung} />
     </div>
   )
 }
