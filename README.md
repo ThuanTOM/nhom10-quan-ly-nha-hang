@@ -45,6 +45,15 @@ Dữ liệu mẫu được nạp tự động mỗi lần backend khởi động
 
 API dùng token: gọi `POST /api/auth/login` để lấy `token`, sau đó gửi header `Authorization: Bearer <token>`.
 
+## Chatbot (KAN-21)
+Nút 💬 ở góc phải màn hình, mọi vai trò dùng được. Mặc định chạy chế độ **Bot**: hiểu câu hỏi tiếng Việt (có dấu/không dấu) về thực đơn, giá món, bàn trống, bếp, doanh thu hôm nay (chỉ Quản lý) và trả lời bằng dữ liệu thật.
+
+Chế độ **AI** (tùy chọn) dùng Claude (`claude-opus-5-5`) qua SDK `anthropic-java`. Chỉ bật khi máy chạy backend có biến môi trường `ANTHROPIC_API_KEY`:
+```powershell
+$env:ANTHROPIC_API_KEY = "<key của nhóm>"   # không commit key lên GitHub
+```
+AI chỉ nhận dữ liệu đã lọc theo quyền của người hỏi; lỗi AI thì tự quay về chế độ Bot. Tắt hẳn AI: `nhahang.chatbot.ai=false`.
+
 ## Quy ước làm việc
 - Không commit thẳng lên `main`. Mỗi việc tạo một nhánh từ `develop`:
   `feature/KAN-<số>-<mo-ta-ngan>`, ví dụ `feature/KAN-5-api-mon-an`.

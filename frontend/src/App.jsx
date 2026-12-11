@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { goiApi, layToken, luuToken } from './api'
+import Chatbot from './components/Chatbot'
 import BaoCao from './pages/BaoCao'
 import DangNhap from './pages/DangNhap'
 import ManHinhBep from './pages/ManHinhBep'
@@ -98,6 +99,7 @@ export default function App() {
       <main className="noi-dung">
         {Trang ? <Trang nguoiDung={nguoiDung} /> : <ChuaCo ten={trangHienTai?.ten} />}
       </main>
+      <Chatbot key={nguoiDung.tenDangNhap} nguoiDung={nguoiDung} />
     </div>
   )
 }
