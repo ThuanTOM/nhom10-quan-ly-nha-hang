@@ -45,6 +45,16 @@ Dữ liệu mẫu được nạp tự động mỗi lần backend khởi động
 
 API dùng token: gọi `POST /api/auth/login` để lấy `token`, sau đó gửi header `Authorization: Bearer <token>`.
 
+## Chạy thử trên GitHub Codespaces (KAN-23)
+Không cần cài Java/Node trên máy:
+1. Trên trang repo bấm **Code → Codespaces → Create codespace on main** (tài khoản GitHub cá nhân miễn phí khoảng 60 giờ/tháng).
+2. Chờ 3–5 phút lần đầu (tải thư viện); backend và frontend tự khởi động.
+3. Mở tab **PORTS**, bấm địa chỉ của cổng **5173** → trang đăng nhập (tài khoản mẫu `quanly` / `123456`).
+4. Muốn cho giảng viên/nhóm xem: chuột phải cổng 5173 → **Port Visibility → Public** rồi gửi link. Codespace tự tắt sau khoảng 30 phút không dùng; mở lại thì tự chạy tiếp (dữ liệu H2 sẽ về dữ liệu mẫu).
+5. Khóa VNPay / Claude: vào **GitHub → Settings → Codespaces → Secrets**, thêm `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `ANTHROPIC_API_KEY` (chọn repo này), rồi tạo lại hoặc khởi động lại Codespace. Return URL của VNPay tự trỏ về địa chỉ Codespace.
+
+Khởi động lại thủ công trong terminal của Codespace: `bash .devcontainer/chay-demo.sh` (log ở `/tmp/backend.log`, `/tmp/frontend.log`).
+
 ## Chatbot (KAN-21)
 Nút 💬 ở góc phải màn hình, mọi vai trò dùng được. Mặc định chạy chế độ **Bot**: hiểu câu hỏi tiếng Việt (có dấu/không dấu) về thực đơn, giá món, bàn trống, bếp, doanh thu hôm nay (chỉ Quản lý) và trả lời bằng dữ liệu thật.
 
