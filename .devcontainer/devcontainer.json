@@ -1,0 +1,26 @@
+{
+  // KAN-23: mo repo tren GitHub Codespaces la chay duoc ca backend (8080) lan frontend (5173).
+  "name": "Nha hang Nhom 10",
+  "image": "mcr.microsoft.com/devcontainers/java:21",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "20" }
+  },
+  "forwardPorts": [5173, 8080],
+  "portsAttributes": {
+    "5173": { "label": "Frontend - mo trang nay", "onAutoForward": "openBrowser" },
+    "8080": { "label": "Backend API", "onAutoForward": "silent" }
+  },
+  // Khoa bi mat dat trong GitHub > Settings > Codespaces > Secrets, KHONG ghi vao repo.
+  "secrets": {
+    "VNPAY_TMN_CODE": { "description": "Ma TMN VNPay sandbox (email tu VNPay)" },
+    "VNPAY_HASH_SECRET": { "description": "Chuoi bi mat VNPay sandbox" },
+    "ANTHROPIC_API_KEY": { "description": "API key Claude cho che do AI cua chatbot (tuy chon)" }
+  },
+  "postCreateCommand": "bash .devcontainer/cai-dat.sh",
+  "postStartCommand": "bash .devcontainer/chay-demo.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": ["vscjava.vscode-java-pack", "vmware.vscode-boot-dev-pack"]
+    }
+  }
+}
