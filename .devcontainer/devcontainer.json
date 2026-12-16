@@ -10,11 +10,10 @@
     "5173": { "label": "Frontend - mo trang nay", "onAutoForward": "openBrowser" },
     "8080": { "label": "Backend API", "onAutoForward": "silent" }
   },
-  // Khoa bi mat dat trong GitHub > Settings > Codespaces > Secrets, KHONG ghi vao repo.
+  // Khoa VNPay dat trong GitHub > Settings > Codespaces > Secrets, KHONG ghi vao repo.
   "secrets": {
     "VNPAY_TMN_CODE": { "description": "Ma TMN VNPay sandbox (email tu VNPay)" },
-    "VNPAY_HASH_SECRET": { "description": "Chuoi bi mat VNPay sandbox" },
-    "ANTHROPIC_API_KEY": { "description": "API key Claude cho che do AI cua chatbot (tuy chon)" }
+    "VNPAY_HASH_SECRET": { "description": "Chuoi bi mat VNPay sandbox" }
   },
   "postCreateCommand": "bash .devcontainer/cai-dat.sh",
   "postStartCommand": "bash .devcontainer/chay-demo.sh",
