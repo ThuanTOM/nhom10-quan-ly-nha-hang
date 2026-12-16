@@ -10,7 +10,7 @@
 
 ## Công nghệ
 - **Backend:** Java 21, Spring Boot, Spring Data JPA, H2 (mặc định) / MySQL
-- **Frontend:** React + Vite
+- **Frontend:** React + Vite, Material UI 9 – giao diện dựa trên mẫu [Mantis free](https://github.com/codedthemes/mantis-free-react-admin-template) (giấy phép MIT, KAN-26)
 - **Quản lý dự án:** Jira (project `KAN`) – **Quản lý mã nguồn:** GitHub
 
 ## Cấu trúc thư mục
