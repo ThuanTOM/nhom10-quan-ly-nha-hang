@@ -1,94 +1,269 @@
 # Quản lý nhà hàng – Nhóm 10
 
-Đồ án môn **Công nghệ phần mềm**. Phần mềm quản lý nhà hàng: sơ đồ bàn, gọi món, bếp, thanh toán, báo cáo doanh thu.
+Đồ án môn **Công nghệ phần mềm**. Phần mềm quản lý nhà hàng: sơ đồ bàn, gọi món, màn hình bếp, thanh toán (tiền mặt / chuyển khoản / thẻ / VNPay), báo cáo doanh thu, quản lý thực đơn – bàn – nhân viên, chatbot hỗ trợ.
 
-| Vai trò | Nhiệm vụ chính |
-|---|---|
-| PM  | Lập kế hoạch sprint, quản lý backlog trên Jira, theo dõi tiến độ |
-| BA  | Thu thập yêu cầu, viết user story + tiêu chí nghiệm thu, test nghiệm thu |
-| DEV | Thiết kế, lập trình backend/frontend, review code, viết test |
+## Mục lục
+1. [Công nghệ](#công-nghệ)
+2. [Cách nhanh nhất: chạy trên GitHub Codespaces](#cách-1-chạy-trên-github-codespaces-không-cần-cài-gì)
+3. [Chạy trên máy cá nhân](#cách-2-chạy-trên-máy-cá-nhân)
+4. [Lưu dữ liệu bằng MySQL](#cách-3-lưu-dữ-liệu-lâu-dài-bằng-mysql)
+5. [Tài khoản mẫu](#tài-khoản-mẫu)
+6. [Bật thanh toán VNPay sandbox](#bật-thanh-toán-vnpay-sandbox)
+7. [Chạy test và build](#chạy-test-và-build)
+8. [Xử lý lỗi thường gặp](#xử-lý-lỗi-thường-gặp)
+9. [Chức năng chính](#chức-năng-chính)
+10. [Quy ước làm việc](#quy-ước-làm-việc)
 
 ## Công nghệ
-- **Backend:** Java 21, Spring Boot, Spring Data JPA, H2 (mặc định) / MySQL
-- **Frontend:** React + Vite, Material UI 9 – giao diện dựa trên mẫu [Mantis free](https://github.com/codedthemes/mantis-free-react-admin-template) (giấy phép MIT, KAN-26)
-- **Quản lý dự án:** Jira (project `KAN`) – **Quản lý mã nguồn:** GitHub
 
-## Cấu trúc thư mục
+| Phần | Công nghệ |
+|---|---|
+| Backend | Java 21, Spring Boot 4, Spring Data JPA, H2 (mặc định) / MySQL 8 |
+| Frontend | React 18 + Vite, Material UI 9 – giao diện dựa trên mẫu [Mantis free](https://github.com/codedthemes/mantis-free-react-admin-template) (giấy phép MIT) |
+| Quản lý dự án | Jira (project `KAN`), GitHub (nhánh `main` / `develop` / `feature/*`) |
+
 ```
-backend/    Spring Boot API (cổng 8080)
-frontend/   React (cổng 5173)
-docs/       Tài liệu dự án
+backend/        Spring Boot API – cổng 8080
+frontend/       React – cổng 5173 (tự chuyển /api/* sang backend)
+docs/database/  Script tạo CSDL MySQL
+.devcontainer/  Cấu hình GitHub Codespaces (Java + Node + MySQL)
 ```
 
-## Chạy thử
-```bash
-# Backend
+---
+
+## Cách 1: Chạy trên GitHub Codespaces (không cần cài gì)
+
+Phù hợp để giảng viên hoặc thành viên mới xem thử. Cần tài khoản GitHub (gói miễn phí có khoảng 60 giờ/tháng).
+
+1. Vào trang repo → bấm nút xanh **Code** → tab **Codespaces** → **Create codespace on main**.
+2. Chờ lần đầu khoảng **3–5 phút**: Codespace tự cài Java 21, Node 20, MySQL 8, tải thư viện, rồi tự bật backend và frontend.
+3. Mở tab **PORTS** (cạnh tab Terminal) → bấm vào địa chỉ của cổng **5173 (Frontend)** → hiện trang đăng nhập.
+4. Đăng nhập bằng [tài khoản mẫu](#tài-khoản-mẫu), ví dụ `quanly` / `123456`.
+
+Lưu ý:
+- Mở trang mà thấy **HTTP ERROR 502** nghĩa là ứng dụng chưa khởi động xong → chờ 1 phút rồi bấm Reload. Vẫn lỗi thì xem [mục xử lý lỗi](#codespaces-báo-http-error-502).
+- Muốn gửi link cho người khác xem: chuột phải cổng 5173 → **Port Visibility → Public**.
+- Codespace tự tắt sau khoảng 30 phút không dùng. Mở lại thì ứng dụng tự chạy, **dữ liệu MySQL vẫn còn** (chỉ mất khi xóa Codespace).
+- Sau khi `git pull` code mới, chạy lại trong Terminal của Codespace:
+  ```bash
+  cd frontend && npm ci && cd ..
+  bash .devcontainer/chay-demo.sh
+  ```
+  Log nằm ở `/tmp/backend.log` và `/tmp/frontend.log`.
+
+---
+
+## Cách 2: Chạy trên máy cá nhân
+
+### Bước 1 – Cài phần mềm (một lần)
+
+| Phần mềm | Phiên bản | Kiểm tra đã cài chưa |
+|---|---|---|
+| [Git](https://git-scm.com/downloads) | bất kỳ | `git --version` |
+| [JDK](https://adoptium.net/) | **21** | `java -version` (phải ra `21.x`) |
+| [Node.js](https://nodejs.org/) | **20 LTS** trở lên | `node -v` |
+| MySQL 8 | *không bắt buộc* – chỉ cần cho [Cách 3](#cách-3-lưu-dữ-liệu-lâu-dài-bằng-mysql) | |
+
+Không cần cài Maven: dự án có sẵn Maven Wrapper (`mvnw` / `mvnw.cmd`).
+
+### Bước 2 – Tải mã nguồn
+
+```powershell
+git clone https://github.com/ThuanTOM/nhom10-quan-ly-nha-hang.git
+```
+```powershell
+cd nhom10-quan-ly-nha-hang
+```
+
+### Bước 3 – Chạy backend (cửa sổ terminal thứ nhất)
+
+Windows (PowerShell):
+```powershell
 cd backend
-./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
-# Kiểm tra: http://localhost:8080/api/health
-
-# Frontend
-cd frontend
-npm install
-npm run dev                     # http://localhost:5173
+```
+```powershell
+.\mvnw.cmd spring-boot:run
 ```
 
-## Tài khoản mẫu (chỉ dùng khi chạy thử)
-Dữ liệu mẫu được nạp tự động mỗi lần backend khởi động với H2. Mật khẩu chung: `123456`.
+macOS / Linux:
+```bash
+cd backend && ./mvnw spring-boot:run
+```
+
+Lần đầu Maven tải thư viện mất vài phút. Chạy xong khi thấy dòng `Started BackendApplication`. Kiểm tra bằng trình duyệt: http://localhost:8080/api/health → `{"status":"UP",...}`.
+
+Mặc định backend dùng **H2 trong bộ nhớ**: không cần cài CSDL, dữ liệu mẫu tự nạp, nhưng **tắt backend là mất dữ liệu** đã nhập. Muốn giữ dữ liệu thì dùng [MySQL](#cách-3-lưu-dữ-liệu-lâu-dài-bằng-mysql).
+
+### Bước 4 – Chạy frontend (cửa sổ terminal thứ hai)
+
+```powershell
+cd frontend
+```
+```powershell
+npm install
+```
+```powershell
+npm run dev
+```
+
+Mở http://localhost:5173 → trang đăng nhập. Để nguyên cả hai cửa sổ terminal trong lúc dùng; tắt bằng `Ctrl + C`.
+
+Lần sau chỉ cần chạy lại Bước 3 và `npm run dev` ở Bước 4. Sau mỗi lần `git pull` thì chạy lại `npm install` (phòng khi có thư viện mới).
+
+---
+
+## Cách 3: Lưu dữ liệu lâu dài bằng MySQL
+
+1. Cài MySQL 8 (Windows: [MySQL Installer](https://dev.mysql.com/downloads/installer/)), nhớ mật khẩu `root`.
+2. Tạo CSDL `quanlynhahang` và user `nhahang` (chạy **một lần**, ở thư mục gốc repo; nhập mật khẩu root khi được hỏi):
+
+   Windows (PowerShell):
+   ```powershell
+   & 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -u root -p -e 'source docs/database/tao_csdl_mysql.sql'
+   ```
+   macOS / Linux:
+   ```bash
+   mysql -u root -p < docs/database/tao_csdl_mysql.sql
+   ```
+3. Chạy backend với profile `mysql` (thay cho Bước 3 ở trên):
+
+   Windows (PowerShell):
+   ```powershell
+   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=mysql"
+   ```
+   macOS / Linux:
+   ```bash
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql
+   ```
+
+Bảng do Hibernate tự tạo ở lần chạy đầu; dữ liệu mẫu chỉ nạp khi bảng còn trống nên không bị trùng. Frontend chạy như cũ.
+
+Đổi máy chủ / tài khoản bằng biến môi trường `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` (mặc định khớp với script: `localhost:3306`, `quanlynhahang`, `nhahang` / `Nhahang@2026` – **chỉ dùng cho máy dev**).
+
+---
+
+## Tài khoản mẫu
+
+Mật khẩu chung: `123456` (chỉ dùng khi chạy thử).
 
 | Tên đăng nhập | Vai trò | Thấy các màn hình |
 |---|---|---|
-| `quanly` | Quản lý | Sơ đồ bàn, Bếp, Quản lý bàn, Thực đơn, Nhân viên, Báo cáo |
+| `quanly` | Quản lý | Sơ đồ bàn, Bếp, Báo cáo, Quản lý bàn, Thực đơn, Nhân viên |
 | `thungan` | Thu ngân | Sơ đồ bàn (thanh toán) |
 | `phucvu` | Phục vụ | Sơ đồ bàn (mở bàn, gọi món) |
 | `bep` | Bếp | Bếp |
 
-API dùng token: gọi `POST /api/auth/login` để lấy `token`, sau đó gửi header `Authorization: Bearer <token>`.
+Kịch bản demo ngắn: `phucvu` mở **Bàn 1** → gọi món → `bep` bấm **Bắt đầu làm** rồi **Xong** → `thungan` chọn Bàn 1 → **Thanh toán** → `quanly` xem **Báo cáo**.
 
-## Lưu dữ liệu bằng MySQL (KAN-25)
-Mặc định backend chạy H2 trong bộ nhớ (tắt là mất dữ liệu, tiện để test). Muốn lưu lâu dài thì dùng MySQL 8:
-1. Tạo CSDL + user (chạy một lần, cần mật khẩu root MySQL):
+---
+
+## Bật thanh toán VNPay sandbox
+
+Không cấu hình thì 3 hình thức Tiền mặt / Chuyển khoản / Thẻ vẫn chạy bình thường; riêng VNPay hiện "(chưa cấu hình)".
+
+1. Đăng ký tài khoản test tại https://sandbox.vnpayment.vn/devreg/ → VNPay gửi email có **mã TMN** (`vnp_TmnCode`) và **chuỗi bí mật** (`vnp_HashSecret`).
+2. Đặt biến môi trường **trước khi** chạy backend – không ghi vào file, không commit:
+
+   Trên máy (PowerShell, chỉ có tác dụng trong cửa sổ đó):
+   ```powershell
+   $env:VNPAY_TMN_CODE = "<mã TMN>"
+   ```
+   ```powershell
+   $env:VNPAY_HASH_SECRET = "<chuỗi bí mật>"
+   ```
+   Trên Codespaces: **GitHub → Settings → Codespaces → Secrets → New secret**, thêm `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET`, chọn repo này, rồi khởi động lại Codespace.
+3. Thu ngân chọn **VNPay (trực tuyến)** → sang trang VNPay → thẻ test:
+
+   | Ngân hàng | Số thẻ | Tên chủ thẻ | Ngày phát hành | OTP |
+   |---|---|---|---|---|
+   | NCB | `9704198526191432198` | `NGUYEN VAN A` | `07/15` | `123456` |
+
+   VNPay trả về trang `/vnpay-ket-qua`; máy chủ kiểm chữ ký HMAC-SHA512 và số tiền rồi mới ghi nhận hóa đơn.
+
+---
+
+## Chạy test và build
+
 ```powershell
-& 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -u root -p -e 'source docs/database/tao_csdl_mysql.sql'
+cd backend
 ```
-2. Chạy backend với profile `mysql`:
 ```powershell
-cd backend; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=mysql"
+.\mvnw.cmd test
 ```
-Bảng do Hibernate tự tạo, dữ liệu mẫu chỉ nạp khi bảng trống. Đổi máy chủ/tài khoản bằng biến môi trường `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`. Test tự động vẫn chạy H2, không cần MySQL.
+Test tự động dùng H2, không cần MySQL. macOS / Linux: `./mvnw test`.
 
-Trên Codespaces, MySQL chạy sẵn trong container `db` (xem `.devcontainer/docker-compose.yml`) và backend tự dùng profile `mysql`; dữ liệu giữ lại khi Stop/Start Codespace (chỉ mất khi xóa Codespace).
-
-## Chạy thử trên GitHub Codespaces (KAN-23)
-Không cần cài Java/Node trên máy:
-1. Trên trang repo bấm **Code → Codespaces → Create codespace on main** (tài khoản GitHub cá nhân miễn phí khoảng 60 giờ/tháng).
-2. Chờ 3–5 phút lần đầu (tải thư viện); backend và frontend tự khởi động.
-3. Mở tab **PORTS**, bấm địa chỉ của cổng **5173** → trang đăng nhập (tài khoản mẫu `quanly` / `123456`).
-4. Muốn cho giảng viên/nhóm xem: chuột phải cổng 5173 → **Port Visibility → Public** rồi gửi link. Codespace tự tắt sau khoảng 30 phút không dùng; mở lại thì tự chạy tiếp, dữ liệu MySQL vẫn còn.
-5. Khóa VNPay: vào **GitHub → Settings → Codespaces → Secrets**, thêm `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` (chọn repo này), rồi tạo lại hoặc khởi động lại Codespace. Return URL của VNPay tự trỏ về địa chỉ Codespace.
-
-Khởi động lại thủ công trong terminal của Codespace: `bash .devcontainer/chay-demo.sh` (log ở `/tmp/backend.log`, `/tmp/frontend.log`).
-
-## Chatbot (KAN-21)
-Nút 💬 ở góc phải màn hình, mọi vai trò dùng được. Bot hiểu câu hỏi tiếng Việt (có dấu/không dấu) về thực đơn, giá món, bàn trống, bếp, doanh thu hôm nay (chỉ Quản lý) và trả lời bằng dữ liệu thật.
-
-Bot do nhóm tự viết theo luật (KAN-24), không gọi AI bên ngoài nên không cần API key hay chi phí: chuẩn hóa câu hỏi (bỏ dấu, chữ thường), dò từ khóa để nhận ý định rồi trả lời bằng dữ liệu thật của hệ thống. Khung chat có nút gợi ý câu hỏi theo vai trò; gõ "giúp" để xem bot trả lời được gì.
-
-Ngoài câu hỏi dữ liệu, bot trả lời các câu cơ bản: giờ mở cửa (`nhahang.gio-mo-cua`), ngày giờ hiện tại, hình thức thanh toán, VAT, giảm giá, cách mở bàn / gọi món / xóa món / thanh toán, thao tác bếp, món rẻ nhất / đắt nhất, tổng số bàn.
-
-## Thanh toán VNPay sandbox (KAN-22)
-1. Đăng ký tài khoản test tại https://sandbox.vnpayment.vn/devreg/ để nhận **mã TMN** (`vnp_TmnCode`) và **chuỗi bí mật** (`vnp_HashSecret`) qua email.
-2. Đặt biến môi trường trước khi chạy backend (KHÔNG ghi vào file, KHÔNG commit):
 ```powershell
-$env:VNPAY_TMN_CODE = "<mã TMN>"
-$env:VNPAY_HASH_SECRET = "<chuỗi bí mật>"
+cd frontend
 ```
-3. Thu ngân chọn hình thức **VNPay (trực tuyến)** → chuyển sang trang VNPay → thanh toán bằng thẻ test (ngân hàng NCB, số thẻ `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`) → VNPay trả về `/vnpay-ket-qua`, máy chủ kiểm chữ ký HMAC-SHA512 + số tiền rồi mới ghi nhận hóa đơn.
+```powershell
+npm run build
+```
+Kết quả build nằm ở `frontend/dist`.
 
-Chưa đặt biến môi trường thì lựa chọn VNPay hiện "(chưa cấu hình)". IPN (`/api/vnpay/ipn`) chỉ dùng được khi backend có địa chỉ công khai; chạy localhost thì kết quả được xác nhận qua trang trả về.
+---
+
+## Xử lý lỗi thường gặp
+
+### `java -version` không ra 21 / Maven báo `release version 21 not supported`
+Máy đang dùng JDK cũ. Cài JDK 21 rồi đặt biến `JAVA_HOME` trỏ tới thư mục JDK 21, mở lại terminal.
+
+### `Port 8080 was already in use` hoặc Vite chạy sang cổng 5174
+Đang có một backend / frontend khác chạy. Tắt cửa sổ terminal cũ (hoặc `Ctrl + C`) rồi chạy lại.
+
+### Trang đăng nhập báo lỗi kết nối / `Lỗi 500` khi đăng nhập
+Backend chưa chạy hoặc chưa khởi động xong. Kiểm tra http://localhost:8080/api/health trước, rồi tải lại trang.
+
+### Backend hoặc test dừng ngay lúc khởi động trên máy Windows của công ty
+Một số phần mềm bảo mật chặn Java tạo file trong thư mục Temp. Chạy backend kèm thư mục tạm khác:
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.jvmArguments=-Djdk.net.unixdomain.tmpdir=C:/Users/Public"
+```
+
+### `./mvnw: Permission denied` (macOS / Linux)
+```bash
+chmod +x backend/mvnw
+```
+
+### `Access denied for user 'nhahang'` khi chạy profile `mysql`
+Chưa chạy script tạo CSDL ở [Cách 3](#cách-3-lưu-dữ-liệu-lâu-dài-bằng-mysql) bước 2, hoặc đã đổi mật khẩu mà chưa đặt `DB_PASS`.
+
+### Codespaces báo HTTP ERROR 502
+1. Chờ 1–2 phút (lần đầu Codespace phải chờ MySQL rồi mới bật backend) rồi Reload.
+2. Vẫn lỗi: trong Codespace mở tab **PORTS** → chuột phải dòng **5173** → **Stop Forwarding Port** → bấm **Add Port** → gõ `5173` → Enter → Reload trang.
+3. Vẫn lỗi: chạy `bash .devcontainer/chay-demo.sh` trong Terminal và xem `tail -50 /tmp/backend.log`.
+
+### Mạng công ty không mở được `*.github.dev`
+Một số mạng nội bộ chặn tên miền của Codespaces. Đổi sang Wi-Fi khác (mạng khách, 4G) để xem.
+
+### Thêm thư viện mới sau khi `git pull` nhưng trang trắng / lỗi import
+Chạy lại `npm install` trong `frontend`, rồi `npm run dev`.
+
+---
+
+## Chức năng chính
+
+| Chức năng | Mô tả ngắn |
+|---|---|
+| Sơ đồ bàn, gọi món | Bàn theo khu vực, màu theo trạng thái; mở bàn, thêm / xóa món, ghi chú |
+| Màn hình bếp | Danh sách món chờ / đang làm, cảnh báo món chờ lâu, tự làm mới |
+| Thanh toán | Giảm giá (tối đa 50%), VAT 8%, 4 hình thức, in hóa đơn; chỉ thanh toán khi bếp đã làm xong |
+| Báo cáo | Doanh thu theo khoảng ngày, biểu đồ, món bán chạy (chỉ Quản lý) |
+| Quản trị | Thêm / sửa / ngừng bán món, khu vực và bàn, nhân viên và vai trò |
+| Chatbot | Nút 💬 góc phải: trả lời giá món, bàn trống, bếp, doanh thu (Quản lý), giờ mở cửa, cách gọi món / thanh toán… Bot do nhóm tự viết theo luật, không cần API key; gõ "giúp" để xem bot làm được gì |
+
+API dùng token: `POST /api/auth/login` lấy `token`, các lệnh gọi sau gửi header `Authorization: Bearer <token>`.
+
+---
 
 ## Quy ước làm việc
-- Không commit thẳng lên `main`. Mỗi việc tạo một nhánh từ `develop`:
-  `feature/KAN-<số>-<mo-ta-ngan>`, ví dụ `feature/KAN-5-api-mon-an`.
+
+- Không commit thẳng lên `main`. Mỗi việc tạo một nhánh từ `develop`: `feature/KAN-<số>-<mo-ta-ngan>`, ví dụ `feature/KAN-5-api-mon-an`.
 - Commit message bắt đầu bằng mã Jira: `KAN-5: them API danh sach mon an`.
-- Xong việc thì mở Pull Request vào `develop`, cần 1 người review rồi mới merge.
+- Xong việc mở Pull Request vào `develop`, cần 1 người review rồi mới merge. Phát hành bằng Pull Request `develop` → `main`.
+- Không commit mật khẩu, khóa VNPay hay file `.env`.
+
+| Vai trò | Nhiệm vụ chính |
+|---|---|
+| PM | Lập kế hoạch sprint, quản lý backlog trên Jira, theo dõi tiến độ |
+| BA | Thu thập yêu cầu, viết user story + tiêu chí nghiệm thu, test nghiệm thu |
+| DEV | Thiết kế, lập trình backend/frontend, review code, viết test |
