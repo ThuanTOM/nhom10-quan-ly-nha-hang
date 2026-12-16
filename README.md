@@ -45,12 +45,26 @@ Dữ liệu mẫu được nạp tự động mỗi lần backend khởi động
 
 API dùng token: gọi `POST /api/auth/login` để lấy `token`, sau đó gửi header `Authorization: Bearer <token>`.
 
+## Lưu dữ liệu bằng MySQL (KAN-25)
+Mặc định backend chạy H2 trong bộ nhớ (tắt là mất dữ liệu, tiện để test). Muốn lưu lâu dài thì dùng MySQL 8:
+1. Tạo CSDL + user (chạy một lần, cần mật khẩu root MySQL):
+```powershell
+& 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -u root -p -e 'source docs/database/tao_csdl_mysql.sql'
+```
+2. Chạy backend với profile `mysql`:
+```powershell
+cd backend; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=mysql"
+```
+Bảng do Hibernate tự tạo, dữ liệu mẫu chỉ nạp khi bảng trống. Đổi máy chủ/tài khoản bằng biến môi trường `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`. Test tự động vẫn chạy H2, không cần MySQL.
+
+Trên Codespaces, MySQL chạy sẵn trong container `db` (xem `.devcontainer/docker-compose.yml`) và backend tự dùng profile `mysql`; dữ liệu giữ lại khi Stop/Start Codespace (chỉ mất khi xóa Codespace).
+
 ## Chạy thử trên GitHub Codespaces (KAN-23)
 Không cần cài Java/Node trên máy:
 1. Trên trang repo bấm **Code → Codespaces → Create codespace on main** (tài khoản GitHub cá nhân miễn phí khoảng 60 giờ/tháng).
 2. Chờ 3–5 phút lần đầu (tải thư viện); backend và frontend tự khởi động.
 3. Mở tab **PORTS**, bấm địa chỉ của cổng **5173** → trang đăng nhập (tài khoản mẫu `quanly` / `123456`).
-4. Muốn cho giảng viên/nhóm xem: chuột phải cổng 5173 → **Port Visibility → Public** rồi gửi link. Codespace tự tắt sau khoảng 30 phút không dùng; mở lại thì tự chạy tiếp (dữ liệu H2 sẽ về dữ liệu mẫu).
+4. Muốn cho giảng viên/nhóm xem: chuột phải cổng 5173 → **Port Visibility → Public** rồi gửi link. Codespace tự tắt sau khoảng 30 phút không dùng; mở lại thì tự chạy tiếp, dữ liệu MySQL vẫn còn.
 5. Khóa VNPay: vào **GitHub → Settings → Codespaces → Secrets**, thêm `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` (chọn repo này), rồi tạo lại hoặc khởi động lại Codespace. Return URL của VNPay tự trỏ về địa chỉ Codespace.
 
 Khởi động lại thủ công trong terminal của Codespace: `bash .devcontainer/chay-demo.sh` (log ở `/tmp/backend.log`, `/tmp/frontend.log`).
