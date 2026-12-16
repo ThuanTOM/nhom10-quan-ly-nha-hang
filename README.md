@@ -60,6 +60,8 @@ Nút 💬 ở góc phải màn hình, mọi vai trò dùng được. Bot hiểu 
 
 Bot do nhóm tự viết theo luật (KAN-24), không gọi AI bên ngoài nên không cần API key hay chi phí: chuẩn hóa câu hỏi (bỏ dấu, chữ thường), dò từ khóa để nhận ý định rồi trả lời bằng dữ liệu thật của hệ thống. Khung chat có nút gợi ý câu hỏi theo vai trò; gõ "giúp" để xem bot trả lời được gì.
 
+Ngoài câu hỏi dữ liệu, bot trả lời các câu cơ bản: giờ mở cửa (`nhahang.gio-mo-cua`), ngày giờ hiện tại, hình thức thanh toán, VAT, giảm giá, cách mở bàn / gọi món / xóa món / thanh toán, thao tác bếp, món rẻ nhất / đắt nhất, tổng số bàn.
+
 ## Thanh toán VNPay sandbox (KAN-22)
 1. Đăng ký tài khoản test tại https://sandbox.vnpayment.vn/devreg/ để nhận **mã TMN** (`vnp_TmnCode`) và **chuỗi bí mật** (`vnp_HashSecret`) qua email.
 2. Đặt biến môi trường trước khi chạy backend (KHÔNG ghi vào file, KHÔNG commit):

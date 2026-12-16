@@ -77,4 +77,21 @@ class ChatbotServiceTest {
         // Cau co chu "giup" nhung hoi gia mon thi van tra loi gia.
         assertTrue(chatbotService.traLoiBot("giúp tôi xem phở bò giá bao nhiêu", VaiTro.PHUC_VU).contains("55.000 đ"));
     }
+
+    @Test
+    void cauHoiCoBan() {
+        assertTrue(chatbotService.traLoiBot("Mấy giờ mở cửa?", VaiTro.PHUC_VU).startsWith("Nhà hàng mở cửa"));
+        assertTrue(chatbotService.traLoiBot("Thanh toán bằng gì?", VaiTro.PHUC_VU).contains("VNPay"));
+        assertTrue(chatbotService.traLoiBot("VAT bao nhiêu?", VaiTro.THU_NGAN).contains("VAT 8%"));
+        assertTrue(chatbotService.traLoiBot("Cách gọi món?", VaiTro.PHUC_VU).startsWith("Cách gọi món"));
+        String tt = chatbotService.traLoiBot("làm sao để thanh toán", VaiTro.PHUC_VU);
+        assertTrue(tt.startsWith("Cách thanh toán") && tt.contains("chỉ Thu ngân và Quản lý"), tt);
+        assertFalse(chatbotService.traLoiBot("cach thanh toan", VaiTro.THU_NGAN).contains("chỉ Thu ngân"));
+        assertTrue(chatbotService.traLoiBot("Món nào rẻ nhất?", VaiTro.PHUC_VU).startsWith("Món rẻ nhất đang bán"));
+        assertTrue(chatbotService.traLoiBot("mon nao dat nhat", VaiTro.PHUC_VU).startsWith("Món đắt nhất đang bán"));
+        assertTrue(chatbotService.traLoiBot("Nhà hàng có bao nhiêu bàn?", VaiTro.PHUC_VU).startsWith("Nhà hàng có"));
+        assertTrue(chatbotService.traLoiBot("Hôm nay ngày mấy?", VaiTro.BEP).startsWith("Bây giờ là"));
+        // Cau hoi du lieu cu khong bi cau hoi co ban chan mat.
+        assertTrue(chatbotService.traLoiBot("Còn bàn trống không?", VaiTro.PHUC_VU).contains("bàn trống"));
+    }
 }

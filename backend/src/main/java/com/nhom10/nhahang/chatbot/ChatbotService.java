@@ -4,12 +4,15 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,15 +46,23 @@ public class ChatbotService {
             • "Còn bàn trống không?"
             • "Bếp còn bao nhiêu món chờ?"
             • "Doanh thu hôm nay?" (chỉ Quản lý)
+            • "Cách gọi món?", "Cách thanh toán?", "Món nào rẻ nhất?"
+            • "Mấy giờ mở cửa?", "Thanh toán bằng gì?", "VAT bao nhiêu?"
             Gõ "giúp" để xem lại hướng dẫn.""";
 
     private final MonAnService monAnService;
     private final GoiMonService goiMonService;
     private final BepService bepService;
     private final BaoCaoService baoCaoService;
+    private final String gioMoCua;
+    private final int vatPhanTram;
 
     public ChatbotService(MonAnService monAnService, GoiMonService goiMonService, BepService bepService,
-            BaoCaoService baoCaoService) {
+            BaoCaoService baoCaoService,
+            @Value("${nhahang.gio-mo-cua:9:00 - 22:00 hằng ngày}") String gioMoCua,
+            @Value("${nhahang.vat-phan-tram:8}") int vatPhanTram) {
+        this.gioMoCua = gioMoCua;
+        this.vatPhanTram = vatPhanTram;
         this.monAnService = monAnService;
         this.goiMonService = goiMonService;
         this.bepService = bepService;
@@ -76,6 +87,10 @@ public class ChatbotService {
         if (coTu(q, "doanh thu", "doanh so", "ban duoc bao nhieu tien", "thu duoc")) {
             return doanhThuHomNay(vaiTro).orElse("Xin lỗi, chỉ Quản lý mới xem được doanh thu.");
         }
+        Optional<String> coBan = cauHoiCoBan(q, vaiTro, monConBan);
+        if (coBan.isPresent()) {
+            return coBan.get();
+        }
         Optional<MonAn> mon = timMon(q, monAnService.dsTatCa());
         if (mon.isPresent() && (coTu(q, "gia", "bao nhieu", "nhieu tien", "con ban", "con khong", "het") || q.split(" ").length <= 4)) {
             MonAn m = mon.get();
@@ -84,6 +99,12 @@ public class ChatbotService {
         // "con ban" vua la "con ban (trong)" vua la "con ban (mon)": co chu "mon" thi hieu la hoi mon.
         if (!coTu(q, "mon") && coTu(q, "ban trong", "con ban", "ban nao", "co khach", "so do ban", "het ban")) {
             return tinhTrangBan();
+        }
+        if (!coTu(q, "trong") && coTu(q, "bao nhieu ban", "may ban", "tong so ban", "co bao nhieu ban")) {
+            List<BanTrenSoDo> soDo = goiMonService.soDoBan();
+            long coKhach = soDo.stream().filter(b -> b.hoaDon() != null).count();
+            return "Nhà hàng có " + soDo.size() + " bàn, hiện " + coKhach + " bàn có khách và "
+                    + (soDo.size() - coKhach) + " bàn trống.";
         }
         if (coTu(q, "bep", "cho lam", "mon cho", "dang lam", "chua len", "chua xong")) {
             return tinhTrangBep();
@@ -108,6 +129,69 @@ public class ChatbotService {
             return "Không có gì ạ! Cần gì cứ hỏi em nhé.";
         }
         return "Xin lỗi, em chưa hiểu câu hỏi. " + GOI_Y;
+    }
+
+    // ------------------------------------------------------------ KAN-24: cau hoi co ban
+
+    /** Cau hoi thuong gap: gio mo cua, ngay gio, thanh toan, huong dan thao tac, mon re/dat nhat. */
+    private Optional<String> cauHoiCoBan(String q, VaiTro vaiTro, List<MonAn> monConBan) {
+        if (coTu(q, "mo cua", "dong cua", "gio lam viec", "gio mo", "gio dong")) {
+            return Optional.of("Nhà hàng mở cửa " + gioMoCua + ".");
+        }
+        if (coTu(q, "hom nay ngay", "ngay may", "ngay bao nhieu", "may gio", "bay gio la", "gio hien tai", "thu may")) {
+            return Optional.of("Bây giờ là " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy")) + ".");
+        }
+        if (coTu(q, "vat", "thue")) {
+            return Optional.of("Hóa đơn cộng VAT " + vatPhanTram + "%, tính trên số tiền sau giảm giá.");
+        }
+        if (coTu(q, "giam gia", "khuyen mai", "chiet khau")) {
+            return Optional.of("Thu ngân nhập giảm giá từ 0 đến " + com.nhom10.nhahang.service.ThanhToanService.GIAM_GIA_TOI_DA
+                    + "% ở bước thanh toán; VAT " + vatPhanTram + "% tính trên số tiền sau giảm.");
+        }
+        if (coTu(q, "hinh thuc thanh toan", "thanh toan bang", "tra bang", "quet the", "nhan the", "chuyen khoan", "vnpay", "tra tien bang")) {
+            return Optional.of("Nhà hàng nhận 4 hình thức: Tiền mặt, Chuyển khoản, Thẻ và VNPay (thanh toán trực tuyến).");
+        }
+        if (coTu(q, "cach thanh toan", "thanh toan the nao", "thanh toan nhu", "lam sao thanh toan", "lam sao de thanh toan",
+                "tinh tien", "xuat hoa don", "in hoa don")) {
+            String buoc = """
+                    Cách thanh toán:
+                    1. Vào Sơ đồ bàn, chọn bàn đang có khách.
+                    2. Bấm "Thanh toán" (bếp phải làm xong hết các món).
+                    3. Chọn hình thức, nhập giảm giá nếu có, bấm "Xác nhận thanh toán" (VNPay: "Chuyển sang VNPay").
+                    4. In hóa đơn; bàn tự trở về trống.""";
+            boolean duocThanhToan = vaiTro == VaiTro.THU_NGAN || vaiTro == VaiTro.QUAN_LY;
+            return Optional.of(buoc + (duocThanhToan ? "" : "\nLưu ý: chỉ Thu ngân và Quản lý mới thanh toán được."));
+        }
+        if (coTu(q, "cach goi mon", "goi mon the nao", "goi mon nhu", "lam sao goi mon", "lam sao de goi mon", "order", "them mon")) {
+            return Optional.of("""
+                    Cách gọi món:
+                    1. Vào Sơ đồ bàn, chọn bàn (bàn trống thì bấm "Mở bàn" trước).
+                    2. Chọn món, nhập số lượng và ghi chú nếu có.
+                    3. Bấm "Gọi món" – món được gửi ngay xuống màn hình Bếp.""");
+        }
+        if (coTu(q, "mo ban", "nhan khach", "xep ban")) {
+            return Optional.of("Vào Sơ đồ bàn, chọn một bàn đang trống rồi bấm \"Mở bàn\" để bắt đầu phục vụ.");
+        }
+        if (coTu(q, "huy ban", "huy mo ban")) {
+            return Optional.of("Chỉ hủy được bàn chưa gọi món nào: chọn bàn trên Sơ đồ bàn rồi bấm \"Hủy mở bàn\".");
+        }
+        if (coTu(q, "xoa mon", "bo mon", "goi nham", "huy mon")) {
+            return Optional.of("Chọn bàn, bấm nút xóa cạnh món trong danh sách. Chỉ xóa được món bếp chưa bắt đầu làm.");
+        }
+        if (coTu(q, "bao xong", "nau xong", "lam xong", "danh dau xong", "bat dau lam")) {
+            return Optional.of("Ở Màn hình bếp: món mới nằm ở cột \"Chờ làm\", bấm \"Bắt đầu làm\"; nấu xong bấm \"Xong\" để báo phục vụ.");
+        }
+        if (coTu(q, "re nhat", "dat nhat", "mac nhat", "dat tien nhat")) {
+            if (monConBan.isEmpty()) {
+                return Optional.of("Hiện chưa có món nào đang bán.");
+            }
+            boolean re = coTu(q, "re nhat");
+            MonAn m = monConBan.stream()
+                    .min(re ? Comparator.comparing(MonAn::getDonGia) : Comparator.comparing(MonAn::getDonGia).reversed())
+                    .get();
+            return Optional.of("Món " + (re ? "rẻ" : "đắt") + " nhất đang bán: " + m.getTenMon() + " – " + tien(m.getDonGia()) + ".");
+        }
+        return Optional.empty();
     }
 
     private String tinhTrangBan() {
