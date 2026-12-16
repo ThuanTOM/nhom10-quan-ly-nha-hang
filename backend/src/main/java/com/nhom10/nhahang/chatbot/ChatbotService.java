@@ -26,9 +26,9 @@ import com.nhom10.nhahang.service.GoiMonService.BanTrenSoDo;
 import com.nhom10.nhahang.service.MonAnService;
 
 /**
- * KAN-21: chatbot ho tro nhan vien. Che do mac dinh (BOT) nhan dien y dinh tu cau hoi
- * tieng Viet (co dau hoac khong dau) va tra loi bang du lieu that. Neu TroLyAi dang bat
- * thi gui cung du lieu do (da loc theo quyen) cho AI tra loi tu nhien hon.
+ * KAN-21, KAN-24: chatbot ho tro nhan vien do nhom tu viet, khong dung AI ben ngoai.
+ * Nhan dien y dinh tu cau hoi tieng Viet (co dau hoac khong dau) bang tu khoa
+ * va tra loi bang du lieu that cua he thong, loc theo vai tro nguoi hoi.
  */
 @Service
 @Transactional(readOnly = true)
@@ -42,21 +42,20 @@ public class ChatbotService {
             • "Phở bò giá bao nhiêu?"
             • "Còn bàn trống không?"
             • "Bếp còn bao nhiêu món chờ?"
-            • "Doanh thu hôm nay?" (chỉ Quản lý)""";
+            • "Doanh thu hôm nay?" (chỉ Quản lý)
+            Gõ "giúp" để xem lại hướng dẫn.""";
 
     private final MonAnService monAnService;
     private final GoiMonService goiMonService;
     private final BepService bepService;
     private final BaoCaoService baoCaoService;
-    private final TroLyAi troLyAi;
 
     public ChatbotService(MonAnService monAnService, GoiMonService goiMonService, BepService bepService,
-            BaoCaoService baoCaoService, TroLyAi troLyAi) {
+            BaoCaoService baoCaoService) {
         this.monAnService = monAnService;
         this.goiMonService = goiMonService;
         this.bepService = bepService;
         this.baoCaoService = baoCaoService;
-        this.troLyAi = troLyAi;
     }
 
     public TraLoi traLoi(String cauHoi, PhienDangNhap phien) {
@@ -67,16 +66,8 @@ public class ChatbotService {
         if (cau.length() > DO_DAI_TOI_DA) {
             throw LoiNghiepVu.khongHopLe("Câu hỏi tối đa " + DO_DAI_TOI_DA + " ký tự");
         }
-        if (troLyAi.dangBat()) {
-            Optional<String> ai = troLyAi.traLoi(cau, duLieuChoAi(phien.vaiTro()), tenVaiTro(phien.vaiTro()));
-            if (ai.isPresent()) {
-                return new TraLoi(ai.get(), "AI");
-            }
-        }
-        return new TraLoi(traLoiBot(cau, phien.vaiTro()), "BOT");
+        return new TraLoi(traLoiBot(cau, phien.vaiTro()));
     }
-
-    // ------------------------------------------------------------ che do bot
 
     String traLoiBot(String cauHoi, VaiTro vaiTro) {
         String q = boDau(cauHoi);
@@ -105,6 +96,10 @@ public class ChatbotService {
                     .sorted(Comparator.comparing(MonAn::getTenMon))
                     .map(m -> "• " + m.getTenMon() + " – " + tien(m.getDonGia()))
                     .collect(Collectors.joining("\n"));
+        }
+        // Dat sau cac y dinh cu the: "giup toi xem pho bo gia bao nhieu" van tra loi gia.
+        if (coTu(q, "giup", "huong dan", "help", "lam duoc gi", "hoi gi ", "biet gi ")) {
+            return "Bạn đang đăng nhập với vai trò " + tenVaiTro(vaiTro) + ". " + GOI_Y;
         }
         if (coTu(q, "xin chao", "chao", "hello", "hi ", "alo")) {
             return "Chào bạn! " + GOI_Y;
@@ -148,20 +143,6 @@ public class ChatbotService {
                 + (bc.monBanChay().isEmpty() ? "." : ". Món bán chạy nhất: " + bc.monBanChay().get(0).tenMon() + "."));
     }
 
-    // ------------------------------------------------------------ du lieu cho AI (loc theo quyen)
-
-    String duLieuChoAi(VaiTro vaiTro) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("[Thực đơn đang bán]\n");
-        monAnService.dsConBan().forEach(m -> sb.append("- ").append(m.getTenMon()).append(": ").append(tien(m.getDonGia())).append('\n'));
-        sb.append("[Tình trạng bàn]\n").append(tinhTrangBan()).append('\n');
-        sb.append("[Bếp]\n").append(tinhTrangBep()).append('\n');
-        sb.append("[Doanh thu hôm nay]\n")
-                .append(doanhThuHomNay(vaiTro).orElse("Không có quyền xem (chỉ Quản lý)."))
-                .append('\n');
-        return sb.toString();
-    }
-
     // ------------------------------------------------------------ tien ich
 
     private static Optional<MonAn> timMon(String q, List<MonAn> tatCa) {
@@ -202,6 +183,6 @@ public class ChatbotService {
         };
     }
 
-    public record TraLoi(String noiDung, String cheDo) {
+    public record TraLoi(String noiDung) {
     }
 }

@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { goiApi } from '../api'
 
-const GOI_Y = ['Thực đơn hôm nay có gì?', 'Còn bàn trống không?', 'Bếp còn bao nhiêu món chờ?', 'Doanh thu hôm nay?']
+// KAN-24: cau hoi goi y theo vai tro (bot tu viet, khong dung AI ben ngoai).
+const GOI_Y_THEO_VAI_TRO = {
+  QUAN_LY: ['Doanh thu hôm nay?', 'Còn bàn trống không?', 'Bếp còn bao nhiêu món chờ?', 'Thực đơn hôm nay có gì?'],
+  THU_NGAN: ['Còn bàn trống không?', 'Thực đơn hôm nay có gì?', 'Phở bò giá bao nhiêu?'],
+  PHUC_VU: ['Còn bàn trống không?', 'Thực đơn hôm nay có gì?', 'Phở bò giá bao nhiêu?', 'Bếp còn bao nhiêu món chờ?'],
+  BEP: ['Bếp còn bao nhiêu món chờ?', 'Thực đơn hôm nay có gì?'],
+}
 
 // KAN-21: khung chat noi o goc man hinh, dung cho moi vai tro da dang nhap.
 export default function Chatbot({ nguoiDung }) {
+  const goiY = [...(GOI_Y_THEO_VAI_TRO[nguoiDung.vaiTro] ?? GOI_Y_THEO_VAI_TRO.PHUC_VU), 'Bạn giúp được gì?']
   const [mo, setMo] = useState(false)
-  const [cheDo, setCheDo] = useState('BOT')
   const [tinNhan, setTinNhan] = useState([
     { tu: 'bot', noiDung: `Chào ${nguoiDung.hoTen}! Em là trợ lý của nhà hàng, anh/chị cần hỏi gì ạ?` },
   ])
   const [cauHoi, setCauHoi] = useState('')
   const [dangGui, setDangGui] = useState(false)
   const cuoi = useRef(null)
-
-  useEffect(() => {
-    goiApi('/chatbot/trang-thai')
-      .then((t) => setCheDo(t.cheDo))
-      .catch(() => {})
-  }, [])
 
   useEffect(() => {
     cuoi.current?.scrollIntoView({ block: 'end' })
@@ -32,7 +32,7 @@ export default function Chatbot({ nguoiDung }) {
     setDangGui(true)
     try {
       const tl = await goiApi('/chatbot', { method: 'POST', body: { cauHoi: cau } })
-      setTinNhan((ds) => [...ds, { tu: 'bot', noiDung: tl.noiDung, cheDo: tl.cheDo }])
+      setTinNhan((ds) => [...ds, { tu: 'bot', noiDung: tl.noiDung }])
     } catch (e) {
       setTinNhan((ds) => [...ds, { tu: 'bot', noiDung: e.message, loi: true }])
     } finally {
@@ -52,7 +52,6 @@ export default function Chatbot({ nguoiDung }) {
     <section className="khung-chat" aria-label="Chatbot hỗ trợ">
       <header>
         <strong>Trợ lý nhà hàng</strong>
-        <span className={cheDo === 'AI' ? 'nhan nhan-xanh' : 'nhan nhan-vang'}>{cheDo === 'AI' ? 'AI' : 'Bot'}</span>
         <button className="nut nut-phu nut-nho" onClick={() => setMo(false)} aria-label="Đóng chatbot">
           ✕
         </button>
@@ -67,7 +66,7 @@ export default function Chatbot({ nguoiDung }) {
         <div ref={cuoi} />
       </div>
       <div className="goi-y-chat">
-        {GOI_Y.map((g) => (
+        {goiY.map((g) => (
           <button key={g} type="button" onClick={() => gui(g)} disabled={dangGui}>
             {g}
           </button>

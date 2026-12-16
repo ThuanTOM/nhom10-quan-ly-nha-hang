@@ -51,18 +51,14 @@ Không cần cài Java/Node trên máy:
 2. Chờ 3–5 phút lần đầu (tải thư viện); backend và frontend tự khởi động.
 3. Mở tab **PORTS**, bấm địa chỉ của cổng **5173** → trang đăng nhập (tài khoản mẫu `quanly` / `123456`).
 4. Muốn cho giảng viên/nhóm xem: chuột phải cổng 5173 → **Port Visibility → Public** rồi gửi link. Codespace tự tắt sau khoảng 30 phút không dùng; mở lại thì tự chạy tiếp (dữ liệu H2 sẽ về dữ liệu mẫu).
-5. Khóa VNPay / Claude: vào **GitHub → Settings → Codespaces → Secrets**, thêm `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `ANTHROPIC_API_KEY` (chọn repo này), rồi tạo lại hoặc khởi động lại Codespace. Return URL của VNPay tự trỏ về địa chỉ Codespace.
+5. Khóa VNPay: vào **GitHub → Settings → Codespaces → Secrets**, thêm `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` (chọn repo này), rồi tạo lại hoặc khởi động lại Codespace. Return URL của VNPay tự trỏ về địa chỉ Codespace.
 
 Khởi động lại thủ công trong terminal của Codespace: `bash .devcontainer/chay-demo.sh` (log ở `/tmp/backend.log`, `/tmp/frontend.log`).
 
 ## Chatbot (KAN-21)
-Nút 💬 ở góc phải màn hình, mọi vai trò dùng được. Mặc định chạy chế độ **Bot**: hiểu câu hỏi tiếng Việt (có dấu/không dấu) về thực đơn, giá món, bàn trống, bếp, doanh thu hôm nay (chỉ Quản lý) và trả lời bằng dữ liệu thật.
+Nút 💬 ở góc phải màn hình, mọi vai trò dùng được. Bot hiểu câu hỏi tiếng Việt (có dấu/không dấu) về thực đơn, giá món, bàn trống, bếp, doanh thu hôm nay (chỉ Quản lý) và trả lời bằng dữ liệu thật.
 
-Chế độ **AI** (tùy chọn) dùng Claude (`claude-opus-5-5`) qua SDK `anthropic-java`. Chỉ bật khi máy chạy backend có biến môi trường `ANTHROPIC_API_KEY`:
-```powershell
-$env:ANTHROPIC_API_KEY = "<key của nhóm>"   # không commit key lên GitHub
-```
-AI chỉ nhận dữ liệu đã lọc theo quyền của người hỏi; lỗi AI thì tự quay về chế độ Bot. Tắt hẳn AI: `nhahang.chatbot.ai=false`.
+Bot do nhóm tự viết theo luật (KAN-24), không gọi AI bên ngoài nên không cần API key hay chi phí: chuẩn hóa câu hỏi (bỏ dấu, chữ thường), dò từ khóa để nhận ý định rồi trả lời bằng dữ liệu thật của hệ thống. Khung chat có nút gợi ý câu hỏi theo vai trò; gõ "giúp" để xem bot trả lời được gì.
 
 ## Thanh toán VNPay sandbox (KAN-22)
 1. Đăng ký tài khoản test tại https://sandbox.vnpayment.vn/devreg/ để nhận **mã TMN** (`vnp_TmnCode`) và **chuỗi bí mật** (`vnp_HashSecret`) qua email.

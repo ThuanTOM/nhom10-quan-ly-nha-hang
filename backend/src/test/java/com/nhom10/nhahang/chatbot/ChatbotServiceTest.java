@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,26 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
 import com.nhom10.nhahang.auth.PhienDangNhap;
 import com.nhom10.nhahang.common.LoiNghiepVu;
 import com.nhom10.nhahang.entity.VaiTro;
-import com.nhom10.nhahang.service.BaoCaoService;
-import com.nhom10.nhahang.service.BepService;
-import com.nhom10.nhahang.service.GoiMonService;
-import com.nhom10.nhahang.service.MonAnService;
 
-/** KAN-21: chatbot. Tat AI trong test de khong goi API that; nhanh AI kiem bang TroLyAi gia. */
-@SpringBootTest(properties = "nhahang.chatbot.ai=false")
+/** KAN-21, KAN-24: chatbot tu viet theo luat. */
+@SpringBootTest
 @Transactional
 class ChatbotServiceTest {
 
     @Autowired
     ChatbotService chatbotService;
-    @Autowired
-    MonAnService monAnService;
-    @Autowired
-    GoiMonService goiMonService;
-    @Autowired
-    BepService bepService;
-    @Autowired
-    BaoCaoService baoCaoService;
 
     private static PhienDangNhap phien(VaiTro v) {
         return new PhienDangNhap(1L, "test", "Test", v, Instant.now().plusSeconds(60));
@@ -79,44 +66,15 @@ class ChatbotServiceTest {
     void cauKhongHieuThiGoiYVaCauRongThiBaoLoi() {
         assertTrue(chatbotService.traLoiBot("thời tiết mai thế nào", VaiTro.THU_NGAN).contains("Em có thể trả lời"));
         assertThrows(LoiNghiepVu.class, () -> chatbotService.traLoi("   ", phien(VaiTro.THU_NGAN)));
-        assertEquals("BOT", chatbotService.traLoi("xin chào", phien(VaiTro.THU_NGAN)).cheDo());
+        assertTrue(chatbotService.traLoi("xin chào", phien(VaiTro.THU_NGAN)).noiDung().startsWith("Chào bạn"));
     }
 
     @Test
-    void cheDoAiDungDuLieuTheoQuyenVaLoiThiQuayVeBot() {
-        String[] duLieuNhan = new String[1];
-        TroLyAi aiTraLoi = new TroLyAi(false) {
-            @Override
-            public boolean dangBat() {
-                return true;
-            }
-
-            @Override
-            public Optional<String> traLoi(String cauHoi, String duLieu, String vaiTro) {
-                duLieuNhan[0] = duLieu;
-                return Optional.of("Câu trả lời từ AI");
-            }
-        };
-        ChatbotService coAi = new ChatbotService(monAnService, goiMonService, bepService, baoCaoService, aiTraLoi);
-        var tl = coAi.traLoi("doanh thu hôm nay", phien(VaiTro.PHUC_VU));
-        assertEquals("AI", tl.cheDo());
-        assertTrue(duLieuNhan[0].contains("Không có quyền xem"), "Phục vụ không được gửi số doanh thu cho AI");
-        assertTrue(duLieuNhan[0].contains("Phở bò"));
-
-        TroLyAi aiLoi = new TroLyAi(false) {
-            @Override
-            public boolean dangBat() {
-                return true;
-            }
-
-            @Override
-            public Optional<String> traLoi(String cauHoi, String duLieu, String vaiTro) {
-                return Optional.empty();
-            }
-        };
-        var veBot = new ChatbotService(monAnService, goiMonService, bepService, baoCaoService, aiLoi)
-                .traLoi("Phở bò giá bao nhiêu", phien(VaiTro.PHUC_VU));
-        assertEquals("BOT", veBot.cheDo());
-        assertTrue(veBot.noiDung().contains("55.000 đ"));
+    void hoiGiupThiLietKeTheoVaiTro() {
+        String tl = chatbotService.traLoiBot("Bạn giúp được gì?", VaiTro.BEP);
+        assertTrue(tl.contains("vai trò Bếp") && tl.contains("Em có thể trả lời"), tl);
+        assertTrue(chatbotService.traLoiBot("huong dan", VaiTro.QUAN_LY).contains("vai trò Quản lý"));
+        // Cau co chu "giup" nhung hoi gia mon thi van tra loi gia.
+        assertTrue(chatbotService.traLoiBot("giúp tôi xem phở bò giá bao nhiêu", VaiTro.PHUC_VU).contains("55.000 đ"));
     }
 }
