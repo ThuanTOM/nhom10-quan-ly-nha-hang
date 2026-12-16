@@ -8,6 +8,15 @@ if [ -n "$CODESPACE_NAME" ] && [ -z "$VNPAY_RETURN_URL" ]; then
   export VNPAY_RETURN_URL="https://${CODESPACE_NAME}-5173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}/vnpay-ket-qua"
 fi
 
+# KAN-25: cho MySQL (container db) san sang truoc khi bat backend.
+if [ "$SPRING_PROFILES_ACTIVE" = "mysql" ]; then
+  echo "Cho MySQL khoi dong..."
+  for i in $(seq 1 60); do
+    (echo > /dev/tcp/${DB_HOST:-127.0.0.1}/${DB_PORT:-3306}) 2>/dev/null && { echo "MySQL da san sang."; break; }
+    sleep 2
+  done
+fi
+
 pkill -f "spring-boot:run" 2>/dev/null
 pkill -f "vite" 2>/dev/null
 sleep 1

@@ -1,0 +1,29 @@
+# KAN-25: Codespaces chay 2 container: app (Java 21 + Node) va db (MySQL 8).
+# app dung chung mang voi db nen ket noi MySQL qua 127.0.0.1:3306.
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/java:21
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    network_mode: service:db
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_HOST: 127.0.0.1
+      DB_USER: nhahang
+      DB_PASS: Nhahang@2026
+
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root-dev-only
+      MYSQL_DATABASE: quanlynhahang
+      MYSQL_USER: nhahang
+      MYSQL_PASSWORD: Nhahang@2026
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:

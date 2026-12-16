@@ -1,7 +1,10 @@
 {
   // KAN-23: mo repo tren GitHub Codespaces la chay duoc ca backend (8080) lan frontend (5173).
   "name": "Nha hang Nhom 10",
-  "image": "mcr.microsoft.com/devcontainers/java:21",
+  // KAN-25: chay kem MySQL (xem docker-compose.yml); du lieu nam trong volume mysql-data.
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "features": {
     "ghcr.io/devcontainers/features/node:1": { "version": "20" }
   },
