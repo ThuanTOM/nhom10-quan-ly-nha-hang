@@ -1,8 +1,5 @@
 package com.nhom10.nhahang.chatbot;
 
-import java.util.Map;
-
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,16 +15,9 @@ import com.nhom10.nhahang.auth.PhienDangNhap;
 public class ChatbotController {
 
     private final ChatbotService chatbotService;
-    private final TroLyAi troLyAi;
 
-    public ChatbotController(ChatbotService chatbotService, TroLyAi troLyAi) {
+    public ChatbotController(ChatbotService chatbotService) {
         this.chatbotService = chatbotService;
-        this.troLyAi = troLyAi;
-    }
-
-    @GetMapping("/trang-thai")
-    public Map<String, Object> trangThai() {
-        return Map.of("cheDo", troLyAi.dangBat() ? "AI" : "BOT");
     }
 
     @PostMapping
