@@ -1,34 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  AppstoreOutlined, BarChartOutlined, FireOutlined, LogoutOutlined, MenuFoldOutlined,
-  MenuUnfoldOutlined, ReadOutlined, TableOutlined, TeamOutlined,
+  AppstoreOutlined, BarChartOutlined, DashboardOutlined, FireOutlined,
+  LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ReadOutlined, ReloadOutlined,
+  TableOutlined, TeamOutlined,
 } from '@ant-design/icons'
 import AppBar from '@mui/material/AppBar'
-import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Breadcrumbs from '@mui/material/Breadcrumbs'
 import Drawer from '@mui/material/Drawer'
-import IconButton from '@mui/material/IconButton'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Stack from '@mui/material/Stack'
 import Toolbar from '@mui/material/Toolbar'
 import Tooltip from '@mui/material/Tooltip'
-import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import './App.css'
-import { goiApi, layToken, luuToken } from './api'
+import { dinhDangTien, goiApi, layToken, luuToken } from './api'
 import Chatbot from './components/Chatbot'
+import HandPlatterIcon from './components/HandPlatterIcon.jsx'
+import NotificationBadgeBell from './components/microkit/NotificationBadgeBell.jsx'
+import SpotlightMenu from './components/microkit/SpotlightMenu.jsx'
 import BaoCao from './pages/BaoCao'
 import DangNhap from './pages/DangNhap'
+import KetQuaVnPay from './pages/KetQuaVnPay'
 import ManHinhBep from './pages/ManHinhBep'
 import NhanVien from './pages/NhanVien'
 import QuanLyBan from './pages/QuanLyBan'
 import SoDoBan from './pages/SoDoBan'
 import ThucDon from './pages/ThucDon'
-import KetQuaVnPay from './pages/KetQuaVnPay'
+import TongQuan from './pages/TongQuan'
 
 const TEN_VAI_TRO = {
   QUAN_LY: 'Quản lý',
@@ -37,8 +34,9 @@ const TEN_VAI_TRO = {
   BEP: 'Bếp',
 }
 
-// Menu hien theo vai tro (KAN-11: phuc vu khong thay menu Bao cao). KAN-26: chia nhom + icon kieu Mantis.
+// Menu hien theo vai tro (KAN-11: phuc vu khong thay menu Bao cao).
 const MENU = [
+  { key: 'dashboard', ten: 'Tổng quan', nhom: 'Tổng quan', icon: DashboardOutlined, vaiTro: ['QUAN_LY'] },
   { key: 'so-do-ban', ten: 'Sơ đồ bàn', nhom: 'Nghiệp vụ', icon: AppstoreOutlined, vaiTro: ['QUAN_LY', 'PHUC_VU', 'THU_NGAN'] },
   { key: 'bep', ten: 'Bếp', nhom: 'Nghiệp vụ', icon: FireOutlined, vaiTro: ['QUAN_LY', 'BEP'] },
   { key: 'bao-cao', ten: 'Báo cáo', nhom: 'Nghiệp vụ', icon: BarChartOutlined, vaiTro: ['QUAN_LY'] },
@@ -47,68 +45,10 @@ const MENU = [
   { key: 'nhan-vien', ten: 'Nhân viên', nhom: 'Quản trị', icon: TeamOutlined, vaiTro: ['QUAN_LY'] },
 ]
 
-const RONG_MENU = 260
-
-function Logo() {
-  return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-      <Box
-        sx={{
-          width: 34, height: 34, borderRadius: 1, bgcolor: 'primary.main', color: '#fff',
-          display: 'grid', placeItems: 'center', fontSize: 18,
-        }}
-      >
-        🍜
-      </Box>
-      <Box>
-        <Typography variant="h5" sx={{ lineHeight: 1.2 }}>Nhà hàng</Typography>
-        <Typography variant="body2" color="text.secondary">Nhóm 10</Typography>
-      </Box>
-    </Stack>
-  )
-}
-
-function NoiDungMenu({ menu, dangChon, onChon }) {
-  const cacNhom = [...new Set(menu.map((m) => m.nhom))]
-  return (
-    <Box>
-      <Toolbar sx={{ px: 3 }}>
-        <Logo />
-      </Toolbar>
-      {cacNhom.map((nhom) => (
-        <List
-          key={nhom}
-          subheader={
-            <Typography variant="body2" color="text.secondary" sx={{ px: 3, pt: 2, pb: 0.5, fontWeight: 500 }}>
-              {nhom}
-            </Typography>
-          }
-        >
-          {menu
-            .filter((m) => m.nhom === nhom)
-            .map((m) => {
-              const Icon = m.icon
-              return (
-                <ListItemButton
-                  key={m.key}
-                  selected={m.key === dangChon}
-                  onClick={() => onChon(m.key)}
-                  sx={{ pl: 3, py: 1 }}
-                >
-                  <ListItemIcon>
-                    <Icon style={{ fontSize: '1rem' }} />
-                  </ListItemIcon>
-                  <ListItemText primary={m.ten} />
-                </ListItemButton>
-              )
-            })}
-        </List>
-      ))}
-    </Box>
-  )
-}
+const RONG_MENU = 264
 
 const TRANG = {
+  dashboard: TongQuan,
   'so-do-ban': SoDoBan,
   bep: ManHinhBep,
   'quan-ly-ban': QuanLyBan,
@@ -117,8 +57,18 @@ const TRANG = {
   'bao-cao': BaoCao,
 }
 
-function ChuaCo({ ten }) {
-  return <div className="the">Chức năng “{ten}” đang được phát triển.</div>
+const THONG_BAO_TRONG = { items: [], loi: '', dangTai: false }
+
+function Logo() {
+  return (
+    <div className="thuong-hieu">
+      <span className="thuong-hieu__an" aria-hidden="true"><HandPlatterIcon size={20} /></span>
+      <span className="thuong-hieu__chu">
+        <span className="thuong-hieu__ten">Nhà hàng</span>
+        <span className="thuong-hieu__phu">Nhóm 10</span>
+      </span>
+    </div>
+  )
 }
 
 export default function App() {
@@ -127,10 +77,13 @@ export default function App() {
   const [trang, setTrang] = useState(null)
   const manHinhRong = useMediaQuery((t) => t.breakpoints.up('lg'))
   const [moMenu, setMoMenu] = useState(true)
-  // Man hinh nho: menu an, bam nut moi hien; man hinh rong: menu mo san.
   useEffect(() => setMoMenu(manHinhRong), [manHinhRong])
   // KAN-22: VNPay chuyen ve /vnpay-ket-qua?vnp_...
   const [ketQuaVnPay, setKetQuaVnPay] = useState(window.location.pathname === '/vnpay-ket-qua')
+
+  const [moThongBao, setMoThongBao] = useState(false)
+  const [thongBao, setThongBao] = useState(THONG_BAO_TRONG)
+  const hopThongBaoRef = useRef(null)
 
   // Mo lai trang: dung token cu de lay thong tin nguoi dung.
   useEffect(() => {
@@ -141,8 +94,82 @@ export default function App() {
       .finally(() => setDangKiemTra(false))
   }, [])
 
+  const nguonThongBao = nguoiDung?.vaiTro === 'QUAN_LY' || nguoiDung?.vaiTro === 'BEP' ? 'bep' : 'ban'
+
+  const taiThongBao = useCallback(async () => {
+    setThongBao((tb) => ({ ...tb, dangTai: true, loi: '' }))
+    try {
+      if (nguonThongBao === 'bep') {
+        const ds = await goiApi('/bep/mon-cho')
+        setThongBao({
+          dangTai: false,
+          loi: '',
+          items: ds.map((m) => ({
+            id: m.id,
+            tieuDe: `${m.soLuong} × ${m.tenMon}`,
+            phu: `${m.tenBan} · gọi lúc ${new Date(m.thoiGianGoi).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`,
+            nhan: m.trangThaiBep === 'CHO_LAM' ? 'Chờ làm' : 'Đang làm',
+            nhanLop: m.trangThaiBep === 'CHO_LAM' ? 'nhan-cyan' : 'nhan-trung',
+          })),
+        })
+      } else {
+        const ds = await goiApi('/so-do-ban')
+        setThongBao({
+          dangTai: false,
+          loi: '',
+          items: ds
+            .filter((b) => b.maHD)
+            .map((b) => ({
+              id: b.maBan,
+              tieuDe: b.tenBan,
+              phu: `${b.tenKV} · ${b.soGhe} ghế · ${dinhDangTien(b.tamTinh)}`,
+              nhan: b.soMonChuaXong > 0 ? `${b.soMonChuaXong} món chờ` : 'Đang mở',
+              nhanLop: b.soMonChuaXong > 0 ? 'nhan-cyan' : 'nhan-xanh',
+            })),
+        })
+      }
+    } catch (e) {
+      setThongBao((tb) => ({ ...tb, dangTai: false, loi: e.message }))
+    }
+  }, [nguonThongBao])
+
+  useEffect(() => {
+    if (!nguoiDung) return undefined
+    taiThongBao()
+    const t = setInterval(() => {
+      if (!document.hidden) taiThongBao()
+    }, 15000)
+    return () => clearInterval(t)
+  }, [nguoiDung, taiThongBao])
+
+  useEffect(() => {
+    if (!moThongBao) return undefined
+    const xuLyNgoai = (e) => {
+      if (hopThongBaoRef.current && !hopThongBaoRef.current.contains(e.target)) setMoThongBao(false)
+    }
+    const xuLyPhim = (e) => {
+      if (e.key === 'Escape') setMoThongBao(false)
+    }
+    document.addEventListener('pointerdown', xuLyNgoai)
+    document.addEventListener('keydown', xuLyPhim)
+    return () => {
+      document.removeEventListener('pointerdown', xuLyNgoai)
+      document.removeEventListener('keydown', xuLyPhim)
+    }
+  }, [moThongBao])
+
   const menu = nguoiDung ? MENU.filter((m) => m.vaiTro.includes(nguoiDung.vaiTro)) : []
   const trangHienTai = menu.find((m) => m.key === trang) || menu[0]
+
+  function chonTrang(key) {
+    setTrang(key)
+    setMoThongBao(false)
+    if (ketQuaVnPay) {
+      window.history.replaceState(null, '', '/')
+      setKetQuaVnPay(false)
+    }
+    if (!manHinhRong) setMoMenu(false)
+  }
 
   async function dangXuat() {
     try {
@@ -153,63 +180,122 @@ export default function App() {
     luuToken(null)
     setNguoiDung(null)
     setTrang(null)
+    setMoThongBao(false)
+    setThongBao(THONG_BAO_TRONG)
   }
 
-  if (dangKiemTra) return <div className="dang-tai">Đang tải...</div>
+  if (dangKiemTra) return <div className="trang-tai">Đang tải...</div>
   if (!nguoiDung) return <DangNhap onDangNhap={setNguoiDung} />
 
   const Trang = TRANG[trangHienTai?.key]
   const noiDungMenu = (
-    <NoiDungMenu
-      menu={menu}
-      dangChon={trangHienTai?.key}
-      onChon={(k) => {
-        setTrang(k)
-        if (ketQuaVnPay) {
-          window.history.replaceState(null, '', '/')
-          setKetQuaVnPay(false)
-        }
-        if (!manHinhRong) setMoMenu(false)
-      }}
-    />
+    <div className="thanh-ben__trong">
+      <Logo />
+      <div className="thanh-ben__vach" />
+      <SpotlightMenu menu={menu} activeKey={trangHienTai?.key} onSelect={chonTrang} />
+      <div className="thanh-ben__chan">Nhóm 10 · Quản lý nhà hàng</div>
+    </div>
   )
   const tieuDe = ketQuaVnPay ? 'Kết quả VNPay' : trangHienTai?.ten
+  const chuDau = nguoiDung.hoTen?.trim().split(/\s+/).pop()?.[0]?.toUpperCase() || '?'
+  const nhanChuong = nguonThongBao === 'bep' ? 'Món trong bếp' : 'Bàn đang mở'
+  const tieuDeThongBao = nguonThongBao === 'bep' ? 'Bếp đang xử lý' : 'Bàn đang mở'
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+    <Box className="khung-app">
+      <a className="bo-qua" href="#noi-dung-chinh">Bỏ qua điều hướng</a>
       <AppBar
         position="fixed"
+        className="thanh-tren"
         sx={{
-          bgcolor: 'background.paper',
-          borderBottom: 1,
-          borderColor: 'divider',
           width: manHinhRong && moMenu ? `calc(100% - ${RONG_MENU}px)` : '100%',
           ml: manHinhRong && moMenu ? `${RONG_MENU}px` : 0,
         }}
       >
-        <Toolbar sx={{ gap: 1.5 }}>
-          <IconButton
+        <Toolbar>
+          <button
+            type="button"
+            className="nut-icon"
             onClick={() => setMoMenu(!moMenu)}
-            aria-label="Thu gọn / mở menu"
-            sx={{ bgcolor: 'grey.100', borderRadius: 1, color: 'text.primary' }}
+            aria-label={moMenu ? 'Thu gọn menu' : 'Mở menu'}
+            aria-expanded={moMenu}
           >
             {moMenu && manHinhRong ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
-          </IconButton>
-          <Box sx={{ flex: 1 }} />
-          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-            <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.lighter', color: 'primary.main', fontSize: 14 }}>
-              {nguoiDung.hoTen?.split(' ').pop()?.[0]}
-            </Avatar>
-            <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-              <Typography variant="h6" sx={{ lineHeight: 1.2 }}>{nguoiDung.hoTen}</Typography>
-              <Typography variant="body2" color="text.secondary">{TEN_VAI_TRO[nguoiDung.vaiTro]}</Typography>
-            </Box>
+          </button>
+          <span className="thanh-tren__ten">Nhà hàng Nhóm 10</span>
+          <div className="thanh-tren__phai">
+            <div className="thong-bao" ref={hopThongBaoRef}>
+              <NotificationBadgeBell
+                count={thongBao.items.length}
+                nhan={nhanChuong}
+                expanded={moThongBao}
+                onClick={() => {
+                  const mo = !moThongBao
+                  setMoThongBao(mo)
+                  if (mo) taiThongBao()
+                }}
+              />
+              {moThongBao && (
+                <div className="thong-bao__bang" role="dialog" aria-label={tieuDeThongBao}>
+                  <div className="thong-bao__dau">
+                    <h3>{tieuDeThongBao}</h3>
+                    <span className="nhan nhan-trung">{thongBao.items.length}</span>
+                  </div>
+                  {thongBao.loi ? (
+                    <div className="thong-bao__loi">
+                      <p className="thong-bao-loi" role="alert">{thongBao.loi}</p>
+                      <button type="button" className="nut nut-phu nut-nho" onClick={taiThongBao}>
+                        <ReloadOutlined /> Thử lại
+                      </button>
+                    </div>
+                  ) : thongBao.items.length === 0 ? (
+                    <div className="trang-rong trang-rong--nho">
+                      {thongBao.dangTai
+                        ? 'Đang tải...'
+                        : nguonThongBao === 'bep'
+                          ? 'Không có món nào đang chờ hoặc đang làm.'
+                          : 'Không có bàn nào đang mở.'}
+                    </div>
+                  ) : (
+                    <div className="thong-bao__ds">
+                      {thongBao.items.map((item) => (
+                        <div key={item.id} className="thong-bao__dong">
+                          <span className={`nhan ${item.nhanLop}`}>{item.nhan}</span>
+                          <div>
+                            <strong>{item.tieuDe}</strong>
+                            <small>{item.phu}</small>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="thong-bao__chan">
+                    <button
+                      type="button"
+                      className="nut nut-phu nut-nho"
+                      onClick={() => chonTrang(nguonThongBao === 'bep' ? 'bep' : 'so-do-ban')}
+                    >
+                      {nguonThongBao === 'bep' ? 'Mở màn hình bếp' : 'Mở sơ đồ bàn'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="nguoi-dung">
+              <span className="nguoi-dung__anh" aria-hidden="true">{chuDau}</span>
+              <span className="nguoi-dung__chu">
+                <span className="nguoi-dung__ten">{nguoiDung.hoTen}</span>
+                <span className="nguoi-dung__vai">{TEN_VAI_TRO[nguoiDung.vaiTro]}</span>
+              </span>
+            </div>
             <Tooltip title="Đăng xuất">
-              <IconButton onClick={dangXuat} aria-label="Đăng xuất" sx={{ color: 'text.primary' }}>
-                <LogoutOutlined />
-              </IconButton>
+              <button type="button" className="nut-dang-xuat" onClick={dangXuat} aria-label="Đăng xuất">
+                <LogoutOutlined aria-hidden="true" />
+                <span className="nut-dang-xuat__chu">Đăng xuất</span>
+              </button>
             </Tooltip>
-          </Stack>
+          </div>
         </Toolbar>
       </AppBar>
 
@@ -217,8 +303,8 @@ export default function App() {
         <Drawer
           variant="persistent"
           open={moMenu}
+          className="thanh-ben"
           sx={{ width: moMenu ? RONG_MENU : 0, flexShrink: 0 }}
-          slotProps={{ paper: { sx: { width: RONG_MENU, borderRight: 1, borderColor: 'divider' } } }}
         >
           {noiDungMenu}
         </Drawer>
@@ -227,19 +313,21 @@ export default function App() {
           variant="temporary"
           open={moMenu}
           onClose={() => setMoMenu(false)}
-          slotProps={{ paper: { sx: { width: RONG_MENU } } }}
+          className="thanh-ben"
         >
           {noiDungMenu}
         </Drawer>
       )}
 
-      <Box component="main" sx={{ flex: 1, minWidth: 0, p: { xs: 2, sm: 3 } }}>
+      <main id="noi-dung-chinh" className="noi-dung-chinh" tabIndex={-1}>
         <Toolbar />
-        <Breadcrumbs sx={{ mb: 0.5 }}>
-          <Typography variant="h6" color="text.secondary">Trang chủ</Typography>
-          <Typography variant="h6" color="text.primary">{tieuDe}</Typography>
-        </Breadcrumbs>
-        <Typography variant="h4" sx={{ mb: 2.5 }}>{tieuDe}</Typography>
+        <div className="dau-trang">
+          <Breadcrumbs className="duong-dan" aria-label="Đường dẫn">
+            <span>Trang chủ</span>
+            <span>{tieuDe}</span>
+          </Breadcrumbs>
+          <h1>{tieuDe}</h1>
+        </div>
         <div className="noi-dung">
           {ketQuaVnPay ? (
             <KetQuaVnPay
@@ -249,12 +337,12 @@ export default function App() {
               }}
             />
           ) : Trang ? (
-            <Trang nguoiDung={nguoiDung} />
+            <Trang nguoiDung={nguoiDung} onDieuHuong={chonTrang} />
           ) : (
-            <ChuaCo ten={trangHienTai?.ten} />
+            <div className="the">Chức năng “{trangHienTai?.ten}” đang được phát triển.</div>
           )}
         </div>
-      </Box>
+      </main>
       <Chatbot key={nguoiDung.tenDangNhap} nguoiDung={nguoiDung} />
     </Box>
   )

@@ -1,54 +1,125 @@
-// KAN-26: theme theo mau Mantis free (codedthemes, giay phep MIT) - mau Ant Design, font Public Sans.
+// WattVision design system tokens: graphite surfaces, cyan data accent, Inter + Fira Code.
 import { createTheme } from '@mui/material/styles'
 
 export const MAU = {
-  chinh: '#1677ff',
-  chinhNhat: '#e6f4ff',
-  chinhDam: '#0958d9',
-  nen: '#fafafb',
-  vien: '#f0f0f0',
-  chu: '#262626',
-  phu: '#8c8c8c',
+  nen: '#121212',
+  beMat: '#1E1E1E',
+  noi: '#252525',
+  vien: '#2C2C2E',
+  vienDam: '#3A3A3C',
+  cyan: '#00E5FF',
+  cyanSang: '#33EBFF',
+  cyanDam: '#00B8CC',
+  xanh: '#32D74B',
+  do: '#FF453A',
+  doNen: '#3A1C1C',
+  chu: '#FFFFFF',
+  chuPhu: '#98989D',
+  chuMo: '#7C7C82',
 }
+
+const FONT_HEADING = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif"
+const FONT_BODY = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif"
+const FONT_MONO = "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace"
 
 const theme = createTheme({
   palette: {
-    primary: { main: MAU.chinh, light: '#69b1ff', dark: MAU.chinhDam, lighter: MAU.chinhNhat, contrastText: '#fff' },
-    secondary: { main: '#8c8c8c', light: '#d9d9d9', dark: '#595959', contrastText: '#fff' },
-    error: { main: '#ff4d4f', light: '#ffa39e', dark: '#cf1322', lighter: '#fff1f0', contrastText: '#fff' },
-    warning: { main: '#faad14', light: '#ffd666', dark: '#d48806', lighter: '#fffbe6', contrastText: '#fff' },
-    success: { main: '#52c41a', light: '#95de64', dark: '#389e0d', lighter: '#f6ffed', contrastText: '#fff' },
-    text: { primary: MAU.chu, secondary: MAU.phu, disabled: '#bfbfbf' },
+    mode: 'dark',
+    primary: {
+      main: MAU.cyan,
+      light: MAU.cyanSang,
+      dark: MAU.cyanDam,
+      contrastText: '#081418',
+    },
+    secondary: {
+      main: MAU.xanh,
+      light: '#5BE06F',
+      dark: '#26A83A',
+      contrastText: '#08140B',
+    },
+    error: {
+      main: MAU.do,
+      light: '#FF6961',
+      dark: '#D9302A',
+      contrastText: MAU.chu,
+    },
+    warning: {
+      main: MAU.do,
+      light: '#FF6961',
+      dark: '#D9302A',
+      contrastText: MAU.chu,
+    },
+    info: {
+      main: MAU.cyan,
+      light: MAU.cyanSang,
+      dark: MAU.cyanDam,
+      contrastText: '#081418',
+    },
+    success: {
+      main: MAU.xanh,
+      light: '#5BE06F',
+      dark: '#26A83A',
+      contrastText: '#08140B',
+    },
+    text: {
+      primary: MAU.chu,
+      secondary: MAU.chuPhu,
+      disabled: 'rgba(152, 152, 157, 0.5)',
+    },
     divider: MAU.vien,
-    background: { default: MAU.nen, paper: '#fff' },
+    background: {
+      default: MAU.nen,
+      paper: MAU.beMat,
+    },
+    action: {
+      hover: 'rgba(255, 255, 255, 0.05)',
+      selected: 'rgba(0, 229, 255, 0.12)',
+      focus: 'rgba(0, 229, 255, 0.2)',
+    },
   },
-  shape: { borderRadius: 4 },
+  shape: { borderRadius: 8 },
   typography: {
-    fontFamily: `'Public Sans', sans-serif`,
-    h4: { fontWeight: 600, fontSize: '1.5rem' },
-    h5: { fontWeight: 600, fontSize: '1rem' },
-    h6: { fontWeight: 400, fontSize: '0.875rem' },
-    body1: { fontSize: '0.875rem' },
-    body2: { fontSize: '0.75rem' },
-    button: { textTransform: 'none' },
+    fontFamily: FONT_BODY,
+    h1: { fontFamily: FONT_HEADING, fontWeight: 600, fontSize: '1.5rem', lineHeight: 1.25, letterSpacing: 0 },
+    h2: { fontFamily: FONT_HEADING, fontWeight: 600, fontSize: '1.125rem', lineHeight: 1.35, letterSpacing: 0 },
+    h3: { fontFamily: FONT_HEADING, fontWeight: 600, fontSize: '1rem', lineHeight: 1.4, letterSpacing: 0 },
+    h4: { fontFamily: FONT_HEADING, fontWeight: 600, fontSize: '0.875rem', lineHeight: 1.45, letterSpacing: 0 },
+    body1: { fontSize: '0.875rem', lineHeight: 1.6 },
+    body2: { fontSize: '0.8125rem', lineHeight: 1.55 },
+    button: { fontFamily: FONT_HEADING, fontWeight: 500, textTransform: 'none', letterSpacing: 0 },
+    caption: { fontSize: '0.75rem', fontWeight: 400, lineHeight: 1.45 },
+    overline: { fontFamily: FONT_MONO, fontSize: '0.75rem', fontWeight: 500, letterSpacing: 0, textTransform: 'none' },
   },
   components: {
-    MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { fontWeight: 400 } } },
-    MuiAppBar: { defaultProps: { elevation: 0, color: 'inherit' } },
-    MuiListItemButton: {
+    MuiButton: {
+      defaultProps: { disableElevation: true },
       styleOverrides: {
         root: {
-          '&.Mui-selected': {
-            color: MAU.chinh,
-            backgroundColor: MAU.chinhNhat,
-            borderRight: `2px solid ${MAU.chinh}`,
-            '& .MuiListItemIcon-root': { color: MAU.chinh },
-            '&:hover': { backgroundColor: MAU.chinhNhat },
-          },
+          fontFamily: FONT_HEADING,
+          fontWeight: 500,
+          minHeight: 40,
+          borderRadius: 8,
+          padding: '8px 16px',
+          '&:focus-visible': { outline: '2px solid #00E5FF', outlineOffset: 2 },
         },
       },
     },
-    MuiListItemIcon: { styleOverrides: { root: { minWidth: 28, color: MAU.chu } } },
+    MuiAppBar: { defaultProps: { elevation: 0, color: 'inherit' } },
+    MuiTooltip: {
+      styleOverrides: {
+        tooltip: {
+          backgroundColor: MAU.noi,
+          color: MAU.chu,
+          border: `1px solid ${MAU.vien}`,
+          borderRadius: 8,
+          padding: '8px 12px',
+          fontFamily: FONT_BODY,
+          fontSize: 12,
+          lineHeight: 1.4,
+          maxWidth: 260,
+        },
+      },
+    },
   },
 })
 
