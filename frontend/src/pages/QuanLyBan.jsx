@@ -320,7 +320,7 @@ export default function QuanLyBan() {
                     <td>{b.tenKV}</td>
                     <td className="so">{b.soGhe}</td>
                     <td>
-                      <span className={b.trangThai === 'TRONG' ? 'nhan nhan-xanh' : 'nhan nhan-cyan'}>
+                      <span className={b.trangThai === 'TRONG' ? 'nhan nhan-xanh' : 'nhan nhan-vang'}>
                         {b.trangThai === 'TRONG' ? 'Trống' : 'Có khách'}
                       </span>
                     </td>

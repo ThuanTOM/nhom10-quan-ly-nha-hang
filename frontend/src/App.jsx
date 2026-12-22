@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  AppstoreOutlined, BarChartOutlined, DashboardOutlined, FireOutlined,
-  LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ReadOutlined, ReloadOutlined,
-  TableOutlined, TeamOutlined,
-} from '@ant-design/icons'
+import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import Breadcrumbs from '@mui/material/Breadcrumbs'
@@ -14,8 +10,11 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import './App.css'
 import { dinhDangTien, goiApi, layToken, luuToken } from './api'
 import Chatbot from './components/Chatbot'
-import HandPlatterIcon from './components/HandPlatterIcon.jsx'
-import NotificationBadgeBell from './components/microkit/NotificationBadgeBell.jsx'
+import {
+  KitchenIcon, LogOutIcon, MenuIcon, NotificationsIcon, OverviewIcon, RefreshIcon,
+  ReportsIcon, RestaurantLogoIcon, StaffIcon, TableLayoutIcon, TableManagementIcon,
+} from './components/icons/RestaurantIcons.jsx'
+import { PhHouseIcon, TongQuanBowlIcon } from './components/icons/DashboardIcons.jsx'
 import SpotlightMenu from './components/microkit/SpotlightMenu.jsx'
 import BaoCao from './pages/BaoCao'
 import DangNhap from './pages/DangNhap'
@@ -36,16 +35,16 @@ const TEN_VAI_TRO = {
 
 // Menu hien theo vai tro (KAN-11: phuc vu khong thay menu Bao cao).
 const MENU = [
-  { key: 'dashboard', ten: 'Tổng quan', nhom: 'Tổng quan', icon: DashboardOutlined, vaiTro: ['QUAN_LY'] },
-  { key: 'so-do-ban', ten: 'Sơ đồ bàn', nhom: 'Nghiệp vụ', icon: AppstoreOutlined, vaiTro: ['QUAN_LY', 'PHUC_VU', 'THU_NGAN'] },
-  { key: 'bep', ten: 'Bếp', nhom: 'Nghiệp vụ', icon: FireOutlined, vaiTro: ['QUAN_LY', 'BEP'] },
-  { key: 'bao-cao', ten: 'Báo cáo', nhom: 'Nghiệp vụ', icon: BarChartOutlined, vaiTro: ['QUAN_LY'] },
-  { key: 'quan-ly-ban', ten: 'Quản lý bàn', nhom: 'Quản trị', icon: TableOutlined, vaiTro: ['QUAN_LY'] },
-  { key: 'thuc-don', ten: 'Thực đơn', nhom: 'Quản trị', icon: ReadOutlined, vaiTro: ['QUAN_LY'] },
-  { key: 'nhan-vien', ten: 'Nhân viên', nhom: 'Quản trị', icon: TeamOutlined, vaiTro: ['QUAN_LY'] },
+  { key: 'dashboard', ten: 'Tổng quan', nhom: 'TỔNG QUAN', icon: OverviewIcon, vaiTro: ['QUAN_LY'] },
+  { key: 'so-do-ban', ten: 'Sơ đồ bàn', nhom: 'NGHIỆP VỤ', icon: TableLayoutIcon, vaiTro: ['QUAN_LY', 'PHUC_VU', 'THU_NGAN'] },
+  { key: 'bep', ten: 'Bếp', nhom: 'NGHIỆP VỤ', icon: KitchenIcon, vaiTro: ['QUAN_LY', 'BEP'] },
+  { key: 'bao-cao', ten: 'Báo cáo', nhom: 'NGHIỆP VỤ', icon: ReportsIcon, vaiTro: ['QUAN_LY'] },
+  { key: 'quan-ly-ban', ten: 'Quản lý bàn', nhom: 'QUẢN TRỊ', icon: TableManagementIcon, vaiTro: ['QUAN_LY'] },
+  { key: 'thuc-don', ten: 'Thực đơn', nhom: 'QUẢN TRỊ', icon: MenuIcon, vaiTro: ['QUAN_LY'] },
+  { key: 'nhan-vien', ten: 'Nhân viên', nhom: 'QUẢN TRỊ', icon: StaffIcon, vaiTro: ['QUAN_LY'] },
 ]
 
-const RONG_MENU = 264
+const RONG_MENU = 215
 
 const TRANG = {
   dashboard: TongQuan,
@@ -62,7 +61,9 @@ const THONG_BAO_TRONG = { items: [], loi: '', dangTai: false }
 function Logo() {
   return (
     <div className="thuong-hieu">
-      <span className="thuong-hieu__an" aria-hidden="true"><HandPlatterIcon size={20} /></span>
+      <span className="thuong-hieu__an" aria-hidden="true">
+        <img src="/chef_logo.svg" alt="" className="thuong-hieu__logo" draggable="false" />
+      </span>
       <span className="thuong-hieu__chu">
         <span className="thuong-hieu__ten">Nhà hàng</span>
         <span className="thuong-hieu__phu">Nhóm 10</span>
@@ -109,7 +110,7 @@ export default function App() {
             tieuDe: `${m.soLuong} × ${m.tenMon}`,
             phu: `${m.tenBan} · gọi lúc ${new Date(m.thoiGianGoi).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`,
             nhan: m.trangThaiBep === 'CHO_LAM' ? 'Chờ làm' : 'Đang làm',
-            nhanLop: m.trangThaiBep === 'CHO_LAM' ? 'nhan-cyan' : 'nhan-trung',
+            nhanLop: m.trangThaiBep === 'CHO_LAM' ? 'nhan-vang' : 'nhan-trung',
           })),
         })
       } else {
@@ -124,7 +125,7 @@ export default function App() {
               tieuDe: b.tenBan,
               phu: `${b.tenKV} · ${b.soGhe} ghế · ${dinhDangTien(b.tamTinh)}`,
               nhan: b.soMonChuaXong > 0 ? `${b.soMonChuaXong} món chờ` : 'Đang mở',
-              nhanLop: b.soMonChuaXong > 0 ? 'nhan-cyan' : 'nhan-xanh',
+              nhanLop: b.soMonChuaXong > 0 ? 'nhan-vang' : 'nhan-xanh',
             })),
         })
       }
@@ -193,7 +194,10 @@ export default function App() {
       <Logo />
       <div className="thanh-ben__vach" />
       <SpotlightMenu menu={menu} activeKey={trangHienTai?.key} onSelect={chonTrang} />
-      <div className="thanh-ben__chan">Nhóm 10 · Quản lý nhà hàng</div>
+      <div className="thanh-ben__chan">
+        <RestaurantLogoIcon size={16} strokeWidth={2.2} aria-hidden="true" />
+        <span>Nhóm 10 · Quản lý nhà hàng</span>
+      </div>
     </div>
   )
   const tieuDe = ketQuaVnPay ? 'Kết quả VNPay' : trangHienTai?.ten
@@ -225,16 +229,27 @@ export default function App() {
           <span className="thanh-tren__ten">Nhà hàng Nhóm 10</span>
           <div className="thanh-tren__phai">
             <div className="thong-bao" ref={hopThongBaoRef}>
-              <NotificationBadgeBell
-                count={thongBao.items.length}
-                nhan={nhanChuong}
-                expanded={moThongBao}
+              <button
+                type="button"
+                className="nut-thong-bao"
+                aria-label={
+                  thongBao.items.length > 0
+                    ? `${nhanChuong}, ${thongBao.items.length} mục mới`
+                    : `${nhanChuong}, không có mục mới`
+                }
+                aria-expanded={moThongBao}
                 onClick={() => {
                   const mo = !moThongBao
                   setMoThongBao(mo)
                   if (mo) taiThongBao()
                 }}
-              />
+              >
+                <NotificationsIcon
+                  size={38}
+                  strokeWidth={2.2}
+                  badgeCount={thongBao.items.length > 0 ? thongBao.items.length : null}
+                />
+              </button>
               {moThongBao && (
                 <div className="thong-bao__bang" role="dialog" aria-label={tieuDeThongBao}>
                   <div className="thong-bao__dau">
@@ -245,7 +260,7 @@ export default function App() {
                     <div className="thong-bao__loi">
                       <p className="thong-bao-loi" role="alert">{thongBao.loi}</p>
                       <button type="button" className="nut nut-phu nut-nho" onClick={taiThongBao}>
-                        <ReloadOutlined /> Thử lại
+                        <RefreshIcon size={16} /> Thử lại
                       </button>
                     </div>
                   ) : thongBao.items.length === 0 ? (
@@ -291,7 +306,7 @@ export default function App() {
             </div>
             <Tooltip title="Đăng xuất">
               <button type="button" className="nut-dang-xuat" onClick={dangXuat} aria-label="Đăng xuất">
-                <LogoutOutlined aria-hidden="true" />
+                <LogOutIcon size={18} strokeWidth={2.2} />
                 <span className="nut-dang-xuat__chu">Đăng xuất</span>
               </button>
             </Tooltip>
@@ -323,10 +338,18 @@ export default function App() {
         <Toolbar />
         <div className="dau-trang">
           <Breadcrumbs className="duong-dan" aria-label="Đường dẫn">
-            <span>Trang chủ</span>
+            <span className="duong-dan__nha">
+              <PhHouseIcon size={14} />
+              <span>Trang chủ</span>
+            </span>
             <span>{tieuDe}</span>
           </Breadcrumbs>
-          <h1>{tieuDe}</h1>
+          <h1>
+            {trangHienTai?.key === 'dashboard' && !ketQuaVnPay && (
+              <TongQuanBowlIcon size={28} className="dau-trang__icon" />
+            )}
+            <span>{tieuDe}</span>
+          </h1>
         </div>
         <div className="noi-dung">
           {ketQuaVnPay ? (

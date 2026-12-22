@@ -204,7 +204,7 @@ export default function BaoCao() {
                   <h3 id="bc-bieu-do-tieu-de">Doanh thu theo ngày</h3>
                   <p className="mo-ta">Đơn vị đồng · gạch chân trục thời gian</p>
                 </div>
-                <span className="nhan nhan-cyan">{bc.soHoaDon} hóa đơn</span>
+                <span className="nhan nhan-vang">{bc.soHoaDon} hóa đơn</span>
               </div>
               {bc.theoNgay.length === 0 ? (
                 <div className="trang-rong trang-rong--nho">Chưa có dữ liệu doanh thu trong khoảng này.</div>

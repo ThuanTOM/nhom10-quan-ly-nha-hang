@@ -3,7 +3,6 @@ import {
   CheckCircleFilled, ExclamationCircleFilled, EyeInvisibleOutlined, EyeOutlined,
 } from '@ant-design/icons'
 import { goiApi, luuToken } from '../api'
-import HandPlatterIcon from '../components/HandPlatterIcon.jsx'
 import CompleteButton from '../components/microkit/CompleteButton.jsx'
 import ShakeField from '../components/microkit/ShakeField.jsx'
 
@@ -43,7 +42,8 @@ export default function DangNhap({ onDangNhap }) {
       <section className="dang-nhap-trai" aria-label="Giới thiệu hệ thống">
         <div className="dang-nhap-trai__noi">
           <span className="dang-nhap-trai__huy">
-            <HandPlatterIcon size={16} /> Nhóm 10 · Quản lý nhà hàng
+            <img src="/chef_logo.svg" alt="" className="dang-nhap-trai__logo" draggable="false" />
+            <span>Nhóm 10 · Quản lý nhà hàng</span>
           </span>
           <h1>
             Điều hành nhà hàng, <em>trọn một mạch.</em>

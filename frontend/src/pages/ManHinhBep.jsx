@@ -124,7 +124,7 @@ export default function ManHinhBep() {
     <div className="man-hinh-bep">
       <div className="bep-tong-quan">
         <div className="bep-tong-quan__tin">
-          <span className="nhan nhan-cyan">{cho.length} chờ làm</span>
+          <span className="nhan nhan-vang">{cho.length} chờ làm</span>
           <span className="nhan nhan-trung">{dangLam.length} đang làm</span>
           {soTre > 0 && <span className="nhan nhan-do">{soTre} món trễ</span>}
           <span className="mo-ta">
@@ -166,7 +166,7 @@ export default function ManHinhBep() {
               <h2 id="bep-cho-tieu-de">
                 Chờ làm <span className="chi-so__tong">({cho.length})</span>
               </h2>
-              <span className="nhan nhan-cyan">{cho.length} món</span>
+              <span className="nhan nhan-vang">{cho.length} món</span>
             </div>
             {cho.length === 0 ? (
               <div className="trang-rong trang-rong--nho">

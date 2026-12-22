@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 const CAO = 248
 const LE = { trai: 64, phai: 16, tren: 16, duoi: 32 }
 
-// Biểu đồ vùng doanh thu: đường cyan, gradient xanh, lưới mảnh theo WattVision.
+// Biểu đồ vùng doanh thu: đường cam-gold, gradient cam nhạt, lưới mảnh theo Dark Gold.
 export default function BieuDoDoanhThu({
   duLieu = [],
   nhanTruc,
@@ -15,6 +15,7 @@ export default function BieuDoDoanhThu({
   const gradId = `bieu-do-${useId().replace(/:/g, '')}`
   const wrapRef = useRef(null)
   const [rong, setRong] = useState(720)
+  const [chiMuc, setChiMuc] = useState(null)
 
   useEffect(() => {
     const node = wrapRef.current
@@ -53,9 +54,18 @@ export default function BieuDoDoanhThu({
   const nhip = n > 1 ? rongVe / (n - 1) : rongVe
   const moc = [1, 0.5, 0]
   const nhieuCot = n > 14
+  const diemHover = chiMuc !== null ? diem[chiMuc] : null
+  const chiTiet = chiMuc !== null && dinhDangChiTiet ? String(dinhDangChiTiet(duLieu[chiMuc])) : ''
+  const tach = chiTiet.indexOf(': ')
+  const nhanNgay = tach >= 0 ? chiTiet.slice(0, tach) : ''
+  const nhanGia = tach >= 0 ? chiTiet.slice(tach + 2) : chiTiet
 
   return (
-    <div ref={wrapRef} className={`bieu-do-wrap ${className}`.trim()}>
+    <div
+      ref={wrapRef}
+      className={`bieu-do-wrap ${className}`.trim()}
+      onMouseLeave={() => setChiMuc(null)}
+    >
       <svg
         className="bieu-do-svg"
         width="100%"
@@ -66,8 +76,8 @@ export default function BieuDoDoanhThu({
       >
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#30D158" stopOpacity="0.04" />
+            <stop offset="0%" className="bieu-do-gradient__dau" />
+            <stop offset="100%" className="bieu-do-gradient__cuoi" />
           </linearGradient>
         </defs>
 
@@ -87,15 +97,14 @@ export default function BieuDoDoanhThu({
         })}
 
         <path d={vung} fill={`url(#${gradId})`} />
-        <path
-          d={duong}
-          fill="none"
-          stroke="#00E5FF"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
+        <path d={duong} className="bieu-do-duong" vectorEffect="non-scaling-stroke" />
+
+        {diemHover && (
+          <g pointerEvents="none" aria-hidden="true">
+            <line className="bieu-do-truc" x1={diemHover[0]} y1={LE.tren} x2={diemHover[0]} y2={day} />
+            <circle className="bieu-do-cham" cx={diemHover[0]} cy={diemHover[1]} r="5" />
+          </g>
+        )}
 
         {diem.map(([px, py], i) => {
           const hienNhan = !nhieuCot || i === 0 || i === n - 1 || (n - 1 - i) % 5 === 0
@@ -106,11 +115,10 @@ export default function BieuDoDoanhThu({
             <g key={duLieu[i].ngay ?? i}>
               {(n <= 14 || cuoi) && (
                 <circle
+                  className={`bieu-do-diem ${cuoi ? 'bieu-do-diem--cuoi' : 'bieu-do-diem--thuong'}`}
                   cx={px}
                   cy={py}
                   r={cuoi ? 4 : 2.5}
-                  fill={cuoi ? '#00E5FF' : '#1E1E1E'}
-                  stroke="#00E5FF"
                   strokeWidth={cuoi ? 2 : 1.5}
                   vectorEffect="non-scaling-stroke"
                 />
@@ -126,6 +134,7 @@ export default function BieuDoDoanhThu({
                 width={Math.max(0, ketThuc - batDau)}
                 height={caoVe}
                 fill="transparent"
+                onMouseEnter={() => setChiMuc(i)}
               >
                 <title>{dinhDangChiTiet(duLieu[i])}</title>
               </rect>
@@ -133,6 +142,20 @@ export default function BieuDoDoanhThu({
           )
         })}
       </svg>
+
+      {diemHover && chiTiet && (
+        <div
+          className="bieu-do-tooltip"
+          aria-hidden="true"
+          style={{
+            left: `${Math.min(Math.max(diemHover[0], 80), Math.max(80, rong - 80))}px`,
+            top: `${Math.max(diemHover[1], 52)}px`,
+          }}
+        >
+          {nhanNgay && <span className="bieu-do-tooltip__ngay">{nhanNgay}</span>}
+          {nhanGia && <span className="bieu-do-tooltip__gia">{nhanGia}</span>}
+        </div>
+      )}
     </div>
   )
 }

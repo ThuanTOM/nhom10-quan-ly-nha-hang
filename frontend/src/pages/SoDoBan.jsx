@@ -10,7 +10,7 @@ import { useToast } from '../components/microkit/toastContext.js'
 import ThanhToan from './ThanhToan'
 
 const TEN_TRANG_THAI_BEP = { CHO_LAM: 'Chờ làm', DANG_LAM: 'Đang làm', DA_XONG: 'Đã xong' }
-const LOP_TRANG_THAI_BEP = { CHO_LAM: 'nhan nhan-cyan', DANG_LAM: 'nhan nhan-trung', DA_XONG: 'nhan nhan-xanh' }
+const LOP_TRANG_THAI_BEP = { CHO_LAM: 'nhan nhan-vang', DANG_LAM: 'nhan nhan-trung', DA_XONG: 'nhan nhan-xanh' }
 
 // KAN-14: so do ban, mo ban, goi mon. KAN-16: nut thanh toan cho Thu ngan/Quan ly.
 export default function SoDoBan({ nguoiDung }) {
@@ -227,7 +227,7 @@ export default function SoDoBan({ nguoiDung }) {
                       <strong>{b.tenBan}</strong>
                       <span className="o-ban__meta">{b.soGhe} ghế</span>
                       {b.maHD && <span className="o-ban__tien">{dinhDangTien(b.tamTinh)}</span>}
-                      {b.soMonChuaXong > 0 && <span className="nhan nhan-cyan">{b.soMonChuaXong} món chờ</span>}
+                      {b.soMonChuaXong > 0 && <span className="nhan nhan-vang">{b.soMonChuaXong} món chờ</span>}
                     </button>
                   )
                 })}
@@ -278,7 +278,7 @@ export default function SoDoBan({ nguoiDung }) {
                   {hoaDonXem.nhanVienMo}
                 </p>
               </div>
-              <span className="nhan nhan-cyan">Có khách</span>
+              <span className="nhan nhan-vang">Có khách</span>
             </div>
 
             <form className="form-goi-mon" onSubmit={themMon}>
