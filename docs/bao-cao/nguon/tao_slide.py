@@ -159,7 +159,7 @@ chu(s, Cm(1.5), Cm(13.9), Cm(31), Cm(2), "Đặt bàn trực tuyến • Giao h�
 # ---------- 5. Cong nghe ----------
 s = slide_moi("Công nghệ sử dụng", ghi_chu="Backend Spring Boot chia 3 tầng; H2 để demo không cần cài, MySQL để lưu lâu dài; Codespaces để chạy thử trên trình duyệt.")
 cn = [("Backend", "Java 21 • Spring Boot 4.1\nWeb MVC • Data JPA • Validation"),
-      ("Frontend", "React 18 • Vite 4.5\nMaterial UI 9 (mẫu Mantis)"),
+      ("Frontend", "React 18 • Vite 4.5\nMaterial UI 9"),
       ("Cơ sở dữ liệu", "H2 trong bộ nhớ (mặc định)\nMySQL 8 (profile mysql)"),
       ("Bảo mật – Thanh toán", "BCrypt • Token phiên 8 giờ\nVNPay sandbox (HMAC-SHA512)"),
       ("Kiểm thử", "JUnit 5 • Spring Boot Test\n57 ca kiểm thử tự động"),
@@ -193,7 +193,7 @@ anh(s, "13_jira_backlog.jpg", Cm(17.2), Cm(3.5), Cm(15.3), Cm(13.6))
 
 # ---------- 8. Git ----------
 s = slide_moi("Quy trình quản lý mã nguồn", "feature/KAN-xx → develop → main, mọi thay đổi đi qua Pull Request",
-              "Tên nhánh, commit, PR đều mang mã issue để Jira tự liên kết. 23 PR đã gộp, không commit thẳng lên main.")
+              "Tên nhánh, commit, PR đều mang mã issue để Jira tự liên kết. 26 PR đã gộp, không commit thẳng lên main.")
 anh(s, "sd_quy_trinh_git.png", Cm(1.5), Cm(3.4), Cm(31), Cm(6.2), False)
 anh(s, "11_github_pr.jpg", Cm(6), Cm(9.8), Cm(22), Cm(7.6))
 
@@ -227,12 +227,15 @@ s = slide_moi("Luồng nghiệp vụ chính", "Mở bàn → gọi món → bế
               "Đi qua 12 bước trên sơ đồ tuần tự; đây cũng là kịch bản demo.")
 anh(s, "sd_tuan_tu.png", Cm(1.5), Cm(3.4), Cm(31), Cm(14), False)
 
-# ---------- 13-16. Demo ----------
+# ---------- 13-17. Demo ----------
 def demo(tieu_de, phu, a1, c1, a2, c2, ghi):
     s = slide_moi(tieu_de, phu, ghi)
     anh(s, a1, Cm(1.5), Cm(3.5), Cm(15.3), Cm(12.4)); chu(s, Cm(1.5), Cm(16.1), Cm(15.3), Cm(0.9), c1, 14, False, XAM, PP_ALIGN.CENTER)
     anh(s, a2, Cm(17.2), Cm(3.5), Cm(15.3), Cm(12.4)); chu(s, Cm(17.2), Cm(16.1), Cm(15.3), Cm(0.9), c2, 14, False, XAM, PP_ALIGN.CENTER)
-demo("Demo – Sơ đồ bàn và gọi món", "Bàn trống viền xanh, bàn có khách viền đỏ kèm tạm tính",
+demo("Demo – Đăng nhập và Tổng quan", "Giao diện nền tối, màu nhấn cam; menu hiện theo vai trò",
+     "01_dang_nhap.jpg", "Màn hình đăng nhập", "16_tong_quan.jpg", "Tổng quan 7 ngày dành cho Quản lý",
+     "Đăng nhập quanly. Tổng quan gom doanh thu, hóa đơn, bàn đang hoạt động, món đang bán và lối tắt thao tác.")
+demo("Demo – Sơ đồ bàn và gọi món", "Bàn có khách tô cam, kèm tạm tính và số món chờ bếp",
      "02_so_do_ban.jpg", "Sơ đồ bàn theo khu vực", "03_goi_mon.jpg", "Gọi món kèm ghi chú “Ít cay”",
      "Đăng nhập phucvu, mở bàn, gọi món. Món mới hiện ngay trên màn hình bếp.")
 demo("Demo – Bếp và thanh toán", "Bếp làm theo thứ tự gọi; thanh toán chỉ mở khi bếp xong hết",
@@ -270,7 +273,7 @@ bang(s, Cm(1.5), Cm(11.9), Cm(31), [
 # ---------- 18. Ket luan ----------
 s = slide_moi("Kết luận và hướng phát triển")
 cot = [("Đạt được", XANH, ["Phủ đủ luồng mở bàn → báo cáo", "Phân quyền 4 vai trò, BCrypt", "VNPay sandbox an toàn",
-                           "Chatbot tự viết, không tốn phí", "57 test, README, Codespaces", "Scrum thật: 3 sprint, 23 PR"]),
+                           "Chatbot tự viết, không tốn phí", "57 test, README, Codespaces", "Scrum thật: 3 sprint, 26 PR"]),
        ("Hạn chế", RGBColor(0xB9, 0x1C, 0x1C), ["Phiên lưu trong bộ nhớ", "Bếp làm mới 5 giây, chưa realtime",
                                                  "Chưa test giao diện tự động", "VNPay mới ở sandbox"]),
        ("Hướng phát triển", RGBColor(0x05, 0x96, 0x69), ["WebSocket cho bếp và sơ đồ bàn", "JWT / Redis cho phiên",

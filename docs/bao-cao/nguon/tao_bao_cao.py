@@ -283,7 +283,7 @@ BANG("Bảng 1.2. Các vai trò người dùng", ["Vai trò", "Mô tả công vi
 H2("1.5. Công nghệ sử dụng")
 BANG("Bảng 1.3. Công nghệ và công cụ", ["Thành phần", "Công nghệ", "Lý do chọn"], [
     ("Backend", "Java 21, Spring Boot 4.1 (Web MVC, Data JPA, Validation)", "Phổ biến trong doanh nghiệp, có sẵn tầng Controller – Service – Repository rõ ràng, dễ viết test."),
-    ("Frontend", "React 18, Vite 4.5, Material UI 9 (mẫu Mantis)", "Tách giao diện khỏi máy chủ, Vite khởi động nhanh, mẫu Mantis có sẵn bố cục trang quản trị."),
+    ("Frontend", "React 18, Vite 4.5, Material UI 9", "Tách giao diện khỏi máy chủ, Vite khởi động nhanh, Material UI có sẵn nền tảng theme và thành phần giao diện."),
     ("CSDL", "H2 (mặc định), MySQL 8 (profile mysql)", "H2 chạy trong bộ nhớ, không cần cài đặt khi demo; MySQL để lưu dữ liệu lâu dài."),
     ("Bảo mật", "BCrypt (spring-security-crypto), token phiên", "Mật khẩu không lưu dạng thô; token hết hạn sau 8 giờ."),
     ("Thanh toán", "VNPay sandbox (HMAC-SHA512)", "Cổng thanh toán phổ biến tại Việt Nam, có môi trường thử miễn phí."),
@@ -299,7 +299,7 @@ P("Nhóm áp dụng mô hình Scrum với các sprint ngắn từ 1 đến 3 tu�
   "nhánh develop được phát hành sang main bằng một Pull Request phát hành.")
 P("So với mô hình thác nước, Scrum cho phép nhóm có sản phẩm chạy được ngay từ sprint đầu và điều chỉnh "
   "yêu cầu giữa chừng. Thực tế dự án đã có những thay đổi như vậy: chatbot ban đầu dùng AI trả phí, sau đó "
-  "được viết lại theo luật để không phụ thuộc chi phí; giao diện được làm lại theo mẫu Mantis ở sprint 2.")
+  "được viết lại theo luật để không phụ thuộc chi phí; giao diện được làm lại theo mẫu Mantis ở sprint 2, sau đó thiết kế lại sang nền tối ở KAN-46.")
 
 # ---------------- CHUONG 2 ----------------
 H1("CHƯƠNG 2. QUẢN LÝ DỰ ÁN")
@@ -321,14 +321,14 @@ B([("Jira Software (project KAN): ", "quản lý Epic, Story, Task, Sprint, Stor
 
 H2("2.3. Product Backlog")
 P("Product backlog được chia thành 6 Epic theo nhóm chức năng. Mỗi Epic gồm các Story (chức năng người "
-  "dùng thấy được) và Task (việc kỹ thuật, việc PM/BA). Tổng cộng dự án có 6 Epic và 36 issue con.")
+  "dùng thấy được) và Task (việc kỹ thuật, việc PM/BA). Theo kế hoạch 3 sprint, dự án có 6 Epic và 36 issue con; KAN-46 (thiết kế lại giao diện) được bổ sung sau.")
 BANG("Bảng 2.2. Danh sách Epic", ["Mã", "Epic", "Các issue chính"], [
     ("KAN-4", "EP1 – Xác thực và phân quyền", "KAN-11 Đăng nhập theo vai trò"),
     ("KAN-5", "EP2 – Quản lý danh mục", "KAN-12 API món ăn, KAN-13 Bàn và khu vực, KAN-18 Thực đơn, KAN-19 Nhân viên"),
     ("KAN-6", "EP3 – Gọi món và bếp", "KAN-14 Sơ đồ bàn và gọi món, KAN-15 Màn hình bếp"),
     ("KAN-7", "EP4 – Thanh toán và báo cáo", "KAN-16 Thanh toán hóa đơn, KAN-17 Báo cáo doanh thu"),
     ("KAN-20", "EP5 – Chatbot hỗ trợ và thanh toán trực tuyến", "KAN-21, KAN-24 Chatbot; KAN-22 VNPay; KAN-37 Nghiệm thu VNPay"),
-    ("KAN-28", "EP6 – Triển khai, giao diện và tài liệu", "KAN-23 Codespaces, KAN-25 MySQL, KAN-26 Giao diện Mantis, KAN-27 README, KAN-43…45 sửa lỗi"),
+    ("KAN-28", "EP6 – Triển khai, giao diện và tài liệu", "KAN-23 Codespaces, KAN-25 MySQL, KAN-26 Giao diện Mantis, KAN-27 README, KAN-43…45 sửa lỗi, KAN-46 thiết kế lại giao diện"),
 ], [1.8, 5.2, 8.5])
 P("Mỗi story có tiêu chí nghiệm thu viết dưới dạng điều kiện kiểm tra được. Ví dụ với KAN-16 “Thanh toán "
   "hóa đơn”: (1) giảm giá tối đa 50%; (2) VAT 8% tính trên số tiền sau giảm; (3) làm tròn đến đồng; (4) chỉ "
@@ -563,15 +563,16 @@ tienGiam = tamTinh x giamGia% / 100            (giamGia <= 50)
 tienVat  = (tamTinh - tienGiam) x 8 / 100
 tongTien = tamTinh - tienGiam + tienVat        (lam tron den dong, HALF_UP)''')
 P("")
-P("Ví dụ với hóa đơn bàn 5 trong Hình 5.5: tạm tính 230.000 đ, giảm 0%, VAT 8% là 18.400 đ, tổng cộng "
+P("Ví dụ với hóa đơn bàn 5 trong Hình 5.6: tạm tính 230.000 đ, giảm 0%, VAT 8% là 18.400 đ, tổng cộng "
   "248.400 đ.")
 
 H2("4.7. Thiết kế giao diện")
-P("Giao diện dựng trên mẫu Mantis (Material UI, giấy phép MIT): thanh menu dọc bên trái chia nhóm “Nghiệp vụ” "
-  "và “Quản trị”, thanh trên cùng hiển thị người dùng và vai trò, nội dung chính dạng thẻ. Menu chỉ hiện các "
-  "mục đúng quyền của vai trò đang đăng nhập. Nút chatbot nổi ở góc phải dưới, có mặt ở mọi trang.")
+P("Giao diện dùng nền tối, màu nhấn cam, phát triển từ mẫu Mantis (Material UI, giấy phép MIT). Thanh menu dọc bên "
+  "trái chia ba nhóm “Tổng quan”, “Nghiệp vụ” và “Quản trị”; thanh trên cùng có chuông thông báo, tên người dùng, vai "
+  "trò và nút Đăng xuất; nội dung chính dạng thẻ. Menu chỉ hiện các mục đúng quyền của vai trò đang đăng nhập. Nút chatbot nổi ở góc phải dưới, có mặt ở mọi trang.")
 BANG("Bảng 4.3. Các màn hình của hệ thống", ["Màn hình", "Tệp mã nguồn", "Vai trò thấy menu"], [
     ("Đăng nhập", "DangNhap.jsx", "Mọi người"),
+    ("Tổng quan", "TongQuan.jsx", "Quản lý"),
     ("Sơ đồ bàn và gọi món", "SoDoBan.jsx", "Quản lý, Phục vụ, Thu ngân"),
     ("Bếp", "ManHinhBep.jsx", "Quản lý, Bếp"),
     ("Thanh toán", "ThanhToan.jsx (hộp thoại)", "Quản lý, Thu ngân"),
@@ -620,7 +621,7 @@ CODE('''nhom10-quan-ly-nha-hang/
 |   |   `-- config/           du lieu mau, cau hinh web
 |   `-- src/test/java/        57 ca kiem thu JUnit
 |-- frontend/                 React 18 + Vite
-|   `-- src/pages/            9 trang giao dien
+|   `-- src/pages/            10 trang giao dien
 |-- docs/database/            script tao CSDL MySQL
 |-- .devcontainer/            cau hinh GitHub Codespaces
 `-- README.md                 huong dan chay tung buoc''')
@@ -637,49 +638,54 @@ BANG("Bảng 5.2. Tài khoản mẫu", ["Tên đăng nhập", "Họ tên", "Vai 
 H2("5.4. Giao diện và chức năng")
 H3("5.4.1. Đăng nhập")
 P("Màn hình đăng nhập là trang đầu tiên. Sau khi đăng nhập, hệ thống lưu token và chỉ hiển thị các mục "
-  "menu đúng với vai trò của tài khoản; bấm biểu tượng ở góc phải trên để đăng xuất.")
+  "menu đúng với vai trò của tài khoản; bấm nút “Đăng xuất” ở góc phải trên để thoát.")
 HINH("01_dang_nhap.jpg", "Hình 5.1. Màn hình đăng nhập")
-H3("5.4.2. Sơ đồ bàn")
-P("Sơ đồ bàn chia theo khu vực. Bàn trống có viền xanh lá, bàn có khách viền đỏ, kèm tạm tính và số món "
-  "đang chờ bếp. Menu bên trái của tài khoản Quản lý hiện đủ hai nhóm Nghiệp vụ và Quản trị.")
-HINH("02_so_do_ban.jpg", "Hình 5.2. Sơ đồ bàn theo khu vực")
-H3("5.4.3. Gọi món")
+H3("5.4.2. Tổng quan")
+P("Quản lý đăng nhập sẽ vào trang Tổng quan. Trang gom số liệu 7 ngày gần nhất: doanh thu, số hóa đơn đã thanh "
+  "toán, số bàn đang hoạt động, số món đang bán, biểu đồ doanh thu theo ngày, đơn đang mở, món bán chạy và các "
+  "lối tắt thao tác nhanh.")
+HINH("16_tong_quan.jpg", "Hình 5.2. Trang Tổng quan dành cho Quản lý")
+H3("5.4.3. Sơ đồ bàn")
+P("Sơ đồ bàn chia theo khu vực. Bàn có khách được tô nền và viền cam, kèm tạm tính và số món đang chờ "
+  "bếp; bàn trống giữ nền tối. Menu bên trái của tài khoản Quản lý hiện đủ ba nhóm.")
+HINH("02_so_do_ban.jpg", "Hình 5.3. Sơ đồ bàn theo khu vực")
+H3("5.4.4. Gọi món")
 P("Chọn một bàn có khách, khung bên phải hiện chi tiết hóa đơn: chọn món, số lượng, ghi chú rồi bấm “Gọi món”. "
   "Mỗi món hiện trạng thái bếp; món đang “Chờ làm” có nút Xóa. Tạm tính cập nhật ngay sau mỗi thao tác.")
-HINH("03_goi_mon.jpg", "Hình 5.3. Gọi món cho bàn 1, ghi chú “Ít cay”")
-H3("5.4.4. Màn hình bếp")
+HINH("03_goi_mon.jpg", "Hình 5.4. Gọi món cho bàn 1, ghi chú “Ít cay”")
+H3("5.4.5. Màn hình bếp")
 P("Bếp thấy hai cột Chờ làm và Đang làm, món xếp theo giờ gọi, có tên bàn và ghi chú nổi bật. Trang tự làm mới "
-  "mỗi 5 giây; món chờ quá 15 phút được tô màu cảnh báo.")
-HINH("04_bep.jpg", "Hình 5.4. Màn hình bếp")
-H3("5.4.5. Thanh toán")
+  "mỗi 5 giây; món chờ từ 15 phút trở lên được tô màu và gắn nhãn “Trễ”.")
+HINH("04_bep.jpg", "Hình 5.5. Màn hình bếp")
+H3("5.4.6. Thanh toán")
 P("Khi mọi món đã xong, thu ngân bấm “Thanh toán”. Hộp thoại hiển thị hóa đơn chi tiết, tạm tính, giảm giá, "
   "VAT 8% và tổng cộng; thu ngân chọn hình thức rồi xác nhận và in hóa đơn. Nếu bếp chưa làm xong, hệ thống "
   "báo lỗi và không cho thanh toán.")
-HINH("06_thanh_toan.jpg", "Hình 5.5. Hộp thoại thanh toán hóa đơn bàn 5")
-H3("5.4.6. Thanh toán qua VNPay")
+HINH("06_thanh_toan.jpg", "Hình 5.6. Hộp thoại thanh toán hóa đơn bàn 5")
+H3("5.4.7. Thanh toán qua VNPay")
 P("Chọn hình thức VNPay, hệ thống tạo giao dịch và chuyển sang cổng VNPay sandbox. Khách nhập thẻ thử nghiệm "
   "của VNPay; kết quả được kiểm chữ ký và số tiền trước khi ghi nhận hóa đơn.")
-HINH("15_vnpay_chon.jpg", "Hình 5.6. Chọn thanh toán qua VNPay", 12)
-HINH("14_vnpay_sandbox.png", "Hình 5.7. Cổng thanh toán VNPay sandbox", 12)
-H3("5.4.7. Báo cáo doanh thu")
+HINH("15_vnpay_chon.jpg", "Hình 5.7. Chọn thanh toán qua VNPay", 12)
+HINH("14_vnpay_sandbox.png", "Hình 5.8. Kết quả thanh toán thử hóa đơn bàn 7 qua VNPay sandbox", 12)
+H3("5.4.8. Báo cáo doanh thu")
 P("Quản lý chọn khoảng ngày để xem tổng doanh thu, số hóa đơn, trung bình mỗi hóa đơn, biểu đồ doanh thu "
   "theo ngày, bảng chi tiết từng ngày và danh sách món bán chạy.")
-HINH("05_bao_cao.jpg", "Hình 5.8. Báo cáo doanh thu")
-H3("5.4.8. Quản lý bàn, thực đơn, nhân viên")
+HINH("05_bao_cao.jpg", "Hình 5.9. Báo cáo doanh thu")
+H3("5.4.9. Quản lý bàn, thực đơn, nhân viên")
 P("Các trang quản trị chỉ dành cho Quản lý. Trang Quản lý bàn cho phép thêm, xóa khu vực, thêm, sửa, xóa bàn "
   "và lọc theo khu vực; hệ thống chặn xóa bàn đang có khách.")
-HINH("07_quan_ly_ban.jpg", "Hình 5.9. Quản lý khu vực và bàn")
-P("Trang Thực đơn cho phép thêm món, sửa giá, ngừng bán hoặc bán lại. Món đã từng được gọi thì chỉ chuyển "
+HINH("07_quan_ly_ban.jpg", "Hình 5.10. Quản lý khu vực và bàn")
+P("Trang Thực đơn cho phép thêm món, sửa giá, tìm và lọc món, gạt công tắc để ngừng bán hoặc bán lại. Món đã từng được gọi thì chỉ chuyển "
   "sang ngừng bán, không xóa hẳn để giữ đúng lịch sử hóa đơn.")
-HINH("08_thuc_don.jpg", "Hình 5.10. Quản lý thực đơn")
+HINH("08_thuc_don.jpg", "Hình 5.11. Quản lý thực đơn")
 P("Trang Nhân viên cho phép tạo tài khoản, đổi vai trò, khóa/mở khóa và đặt lại mật khẩu. Tài khoản đang "
   "đăng nhập được đánh dấu “(bạn)” và không có nút Khóa để tránh tự khóa mình.")
-HINH("09_nhan_vien.jpg", "Hình 5.11. Quản lý nhân viên")
-H3("5.4.9. Chatbot hỗ trợ nhân viên")
+HINH("09_nhan_vien.jpg", "Hình 5.12. Quản lý nhân viên", 13)
+H3("5.4.10. Chatbot hỗ trợ nhân viên")
 P("Chatbot do nhóm tự viết theo luật, hiểu câu hỏi tiếng Việt có dấu hoặc không dấu, trả lời bằng dữ liệu "
   "thật của hệ thống và tôn trọng phân quyền (chỉ Quản lý hỏi được doanh thu). Có các nút gợi ý câu hỏi theo "
   "vai trò; gõ “giúp” để xem bot làm được gì.")
-HINH("10_chatbot.jpg", "Hình 5.12. Chatbot trả lời bàn trống, giá món và doanh thu hôm nay")
+HINH("10_chatbot.jpg", "Hình 5.13. Chatbot trả lời bàn trống, giá món và doanh thu hôm nay", 13)
 
 H2("5.5. Triển khai trên GitHub Codespaces")
 P("Thư mục .devcontainer cấu hình một máy ảo có sẵn Java 21, Node 20 và MySQL. Khi tạo Codespace, script tự "
@@ -744,7 +750,7 @@ B(["Hoàn thành phần mềm quản lý nhà hàng chạy được, phủ đủ
    "Tích hợp thanh toán trực tuyến VNPay sandbox có kiểm chữ ký, kiểm số tiền và chống ghi nhận trùng.",
    "Chatbot tự viết hỗ trợ nhân viên, không phụ thuộc dịch vụ AI trả phí.",
    "57 ca kiểm thử tự động cho các quy tắc nghiệp vụ; README hướng dẫn chạy từng bước; chạy được trên Codespaces.",
-   "Áp dụng Scrum thực tế: 6 Epic, 36 issue, 3 sprint có story point; 23 Pull Request có review trên GitHub."])
+   "Áp dụng Scrum thực tế: 6 Epic, 36 issue, 3 sprint có story point; 26 Pull Request đã gộp trên GitHub."])
 
 H2("7.2. Hạn chế")
 B(["Phiên đăng nhập lưu trong bộ nhớ máy chủ, khởi động lại backend thì người dùng phải đăng nhập lại; chưa hỗ trợ chạy nhiều máy chủ.",

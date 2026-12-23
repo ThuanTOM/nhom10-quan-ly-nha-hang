@@ -167,7 +167,7 @@ def kien_truc():
     d.rounded_rectangle([40, 60, 520, 840], 20, outline=XANH, width=3)
     chu_giua(d, (40, 70, 520, 110), "Trình duyệt – Frontend", fb, XANH)
     khoi([80, 140, 480, 240], "React 18 + Vite 4.5", XANH, XANH_NHAT)
-    khoi([80, 270, 480, 400], "Giao diện Mantis\n(Material UI 9)\n9 trang + Chatbot", XANH, XANH_NHAT)
+    khoi([80, 270, 480, 400], "Giao diện nền tối\n(Material UI 9)\n10 trang + Chatbot", XANH, XANH_NHAT)
     khoi([80, 430, 480, 530], "api.js – fetch + token\n(Authorization: Bearer)", XANH, XANH_NHAT)
     khoi([80, 560, 480, 660], "Menu theo vai trò", XANH, XANH_NHAT)
     # server
@@ -276,7 +276,7 @@ def quy_trinh_git():
     d.text((30, 40), "Quy trình làm một chức năng (áp dụng cho KAN-8 → KAN-27)", font=font(26, True), fill=DEN)
     d.text((30, 320), "• Nhánh chính: main (bản phát hành) và develop (tích hợp). Không commit thẳng lên main.", font=f, fill=XAM)
     d.text((30, 360), "• Mỗi issue một nhánh feature, tên nhánh và commit đều mang mã issue để Jira tự liên kết.", font=f, fill=XAM)
-    d.text((30, 400), "• Tổng cộng 23 Pull Request trên GitHub: PR chức năng vào develop và PR phát hành develop → main.", font=f, fill=XAM)
+    d.text((30, 400), "• Đã gộp 26 Pull Request trên GitHub: PR chức năng vào develop và PR phát hành develop → main.", font=f, fill=XAM)
     d.text((30, 440), "• Issue chuyển To Do → In Progress → In Review → Done theo trạng thái PR.", font=f, fill=XAM)
     im.save(os.path.join(OUT, "sd_quy_trinh_git.png"))
 
