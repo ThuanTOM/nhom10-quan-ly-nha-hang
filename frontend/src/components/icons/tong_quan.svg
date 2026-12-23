@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="tqStroke" x1="12" y1="8" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffc15e"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <radialGradient id="tqFill" cx="55%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#855825" stop-opacity="0.72"/>
+      <stop offset="65%" stop-color="#4d3217" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#22170d" stop-opacity="0.82"/>
+    </radialGradient>
+    <linearGradient id="tqSteam" x1="32" y1="8" x2="32" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffd080"/>
+      <stop offset="100%" stop-color="#f08f1c"/>
+    </linearGradient>
+  </defs>
+  <!-- 3 wavy steam lines -->
+  <path d="M23 25.5 C21 21.5, 25.2 18.2, 22.8 13.5" stroke="url(#tqSteam)" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M32 23.5 C29.8 19, 34.4 15, 31.8 9.5" stroke="url(#tqSteam)" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M41 25.5 C39 21.5, 43.2 18.2, 40.8 13.5" stroke="url(#tqSteam)" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- Spoon leaning behind right rim -->
+  <path d="M39.5 32.5 L50.8 21.2" stroke="url(#tqStroke)" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- Bowl silhouette -->
+  <path d="M10.5 32 H53.5 C53.2 44.2, 45.2 51.6, 38.8 53 L38.8 56.2 C38.8 57.5, 37.8 58.4, 36.6 58.4 H27.4 C26.2 58.4, 25.2 57.5, 25.2 56.2 L25.2 53 C18.8 51.6, 10.8 44.2, 10.5 32 Z"
+        fill="url(#tqFill)" stroke="url(#tqStroke)" stroke-width="3.2" stroke-linejoin="round"/>
+  <!-- Inner specular highlights -->
+  <path d="M44.5 38 C43.8 42.8, 41.2 46.2, 37.8 48" stroke="#ffe0a3" stroke-width="2" stroke-linecap="round" opacity="0.62"/>
+  <path d="M17.5 38 C18.2 41.8, 20.2 44.8, 23 46.8" stroke="#ffd28a" stroke-width="1.6" stroke-linecap="round" opacity="0.22"/>
+</svg>

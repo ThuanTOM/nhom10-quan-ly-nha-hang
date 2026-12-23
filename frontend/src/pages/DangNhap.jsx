@@ -1,23 +1,24 @@
 import { useState } from 'react'
-import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
-import Alert from '@mui/material/Alert'
-import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import IconButton from '@mui/material/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
-import InputLabel from '@mui/material/InputLabel'
-import OutlinedInput from '@mui/material/OutlinedInput'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
+import {
+  CheckCircleFilled, ExclamationCircleFilled, EyeInvisibleOutlined, EyeOutlined,
+} from '@ant-design/icons'
 import { goiApi, luuToken } from '../api'
+import CompleteButton from '../components/microkit/CompleteButton.jsx'
+import ShakeField from '../components/microkit/ShakeField.jsx'
 
-// KAN-26: trang dang nhap theo bo cuc trang Login cua Mantis.
+const DIEM_MANH = [
+  'Sơ đồ bàn, gọi món và thanh toán tại quầy',
+  'Màn hình bếp cập nhật theo thời gian thực',
+  'Báo cáo doanh thu, thực đơn và nhân viên',
+  'Trợ lý hỗ trợ theo từng vai trò',
+]
+
 export default function DangNhap({ onDangNhap }) {
   const [tenDangNhap, setTenDangNhap] = useState('')
   const [matKhau, setMatKhau] = useState('')
   const [hienMatKhau, setHienMatKhau] = useState(false)
   const [loi, setLoi] = useState('')
+  const [lanThu, setLanThu] = useState(0)
   const [dangGui, setDangGui] = useState(false)
 
   async function guiForm(e) {
@@ -30,95 +31,119 @@ export default function DangNhap({ onDangNhap }) {
       onDangNhap(nd)
     } catch (err) {
       setLoi(err.message)
+      setLanThu((n) => n + 1)
     } finally {
       setDangGui(false)
     }
   }
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        bgcolor: 'background.default',
-        backgroundImage:
-          'radial-gradient(circle at 15% 20%, #e6f4ff 0, transparent 35%), radial-gradient(circle at 85% 80%, #e6f4ff 0, transparent 35%)',
-      }}
-    >
-      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', p: 3 }}>
-        <Box
-          sx={{
-            width: 34, height: 34, borderRadius: 1, bgcolor: 'primary.main', color: '#fff',
-            display: 'grid', placeItems: 'center', fontSize: 18,
-          }}
-        >
-          🍜
-        </Box>
-        <Typography variant="h5">Nhà hàng Nhóm 10</Typography>
-      </Stack>
+    <div className="trang-dang-nhap">
+      <section className="dang-nhap-trai" aria-label="Giới thiệu hệ thống">
+        <div className="dang-nhap-trai__noi">
+          <span className="dang-nhap-trai__huy">
+            <img src="/chef_logo.svg" alt="" className="dang-nhap-trai__logo" draggable="false" />
+            <span>Nhóm 10 · Quản lý nhà hàng</span>
+          </span>
+          <h1>
+            Điều hành nhà hàng, <em>trọn một mạch.</em>
+          </h1>
+          <p className="mo-ta">
+            Từ sơ đồ bàn, gọi món, màn hình bếp đến thanh toán và báo cáo doanh thu — mọi nghiệp vụ trong một
+            không gian làm việc duy nhất.
+          </p>
+          <ul className="dang-nhap-trai__ds">
+            {DIEM_MANH.map((d) => (
+              <li key={d}>
+                <CheckCircleFilled aria-hidden="true" />
+                <span>{d}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-      <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 2 }}>
-        <Card
-          variant="outlined"
-          sx={{ width: '100%', maxWidth: 475, p: { xs: 2.5, sm: 4 }, borderRadius: 2, boxShadow: '0 2px 14px rgba(0,0,0,.06)' }}
-        >
-          <Stack component="form" onSubmit={guiForm} spacing={2.5}>
-            <Box>
-              <Typography variant="h4">Đăng nhập</Typography>
-              <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                Đăng nhập để bắt đầu ca làm việc
-              </Typography>
-            </Box>
+      <main className="dang-nhap-phai">
+        <div className="the the--noi the--dinh dang-nhap-the">
+          <div className="dang-nhap-the__dau">
+            <h2>Đăng nhập</h2>
+            <p className="mo-ta">Đăng nhập để bắt đầu ca làm việc.</p>
+          </div>
 
-            <Stack spacing={1}>
-              <InputLabel htmlFor="ten-dang-nhap">Tên đăng nhập</InputLabel>
-              <OutlinedInput
-                id="ten-dang-nhap"
-                value={tenDangNhap}
-                onChange={(e) => setTenDangNhap(e.target.value)}
-                placeholder="Nhập tên đăng nhập"
-                autoFocus
-                fullWidth
-              />
-            </Stack>
+          <form onSubmit={guiForm}>
+            <ShakeField error={Boolean(loi)} attempt={lanThu}>
+              <div className="o-nhap">
+                <label htmlFor="ten-dang-nhap">Tên đăng nhập</label>
+                <div className={`o-nhap__hop${loi ? ' o-nhap--loi' : ''}`}>
+                  <input
+                    id="ten-dang-nhap"
+                    name="tenDangNhap"
+                    value={tenDangNhap}
+                    onChange={(e) => {
+                      setTenDangNhap(e.target.value)
+                      if (loi) setLoi('')
+                    }}
+                    placeholder="Nhập tên đăng nhập"
+                    autoComplete="username"
+                    autoFocus
+                    required
+                    aria-invalid={Boolean(loi) || undefined}
+                    aria-describedby={loi ? 'loi-dang-nhap' : undefined}
+                  />
+                </div>
+              </div>
 
-            <Stack spacing={1}>
-              <InputLabel htmlFor="mat-khau">Mật khẩu</InputLabel>
-              <OutlinedInput
-                id="mat-khau"
-                type={hienMatKhau ? 'text' : 'password'}
-                value={matKhau}
-                onChange={(e) => setMatKhau(e.target.value)}
-                placeholder="Nhập mật khẩu"
-                fullWidth
-                endAdornment={
-                  <InputAdornment position="end">
-                    <IconButton
-                      aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                      onClick={() => setHienMatKhau(!hienMatKhau)}
-                      edge="end"
-                      size="small"
-                    >
-                      {hienMatKhau ? <EyeOutlined /> : <EyeInvisibleOutlined />}
-                    </IconButton>
-                  </InputAdornment>
-                }
-              />
-            </Stack>
+              <div className="o-nhap">
+                <label htmlFor="mat-khau">Mật khẩu</label>
+                <div className={`o-nhap__hop o-nhap__hop--mat-khau${loi ? ' o-nhap--loi' : ''}`}>
+                  <input
+                    id="mat-khau"
+                    name="matKhau"
+                    type={hienMatKhau ? 'text' : 'password'}
+                    value={matKhau}
+                    onChange={(e) => {
+                      setMatKhau(e.target.value)
+                      if (loi) setLoi('')
+                    }}
+                    placeholder="Nhập mật khẩu"
+                    autoComplete="current-password"
+                    required
+                    aria-invalid={Boolean(loi) || undefined}
+                    aria-describedby={loi ? 'loi-dang-nhap' : undefined}
+                  />
+                  <button
+                    type="button"
+                    className="nut-mat-khau"
+                    aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    aria-pressed={hienMatKhau}
+                    onClick={() => setHienMatKhau(!hienMatKhau)}
+                  >
+                    {hienMatKhau ? <EyeOutlined aria-hidden="true" /> : <EyeInvisibleOutlined aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
 
-            {loi && <Alert severity="error">{loi}</Alert>}
+              {loi && (
+                <p id="loi-dang-nhap" className="thong-bao-loi" role="alert">
+                  <ExclamationCircleFilled aria-hidden="true" />
+                  <span>{loi}</span>
+                </p>
+              )}
 
-            <Button type="submit" variant="contained" size="large" fullWidth disabled={dangGui}>
-              {dangGui ? 'Đang đăng nhập...' : 'Đăng nhập'}
-            </Button>
-          </Stack>
-        </Card>
-      </Box>
-
-      <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', p: 2 }}>
-        Đồ án Công nghệ phần mềm – Nhóm 10 · Giao diện dựa trên mẫu Mantis (MIT)
-      </Typography>
-    </Box>
+              <CompleteButton
+                type="submit"
+                variant="chinh"
+                loading={dangGui}
+                loadingText="Đang đăng nhập..."
+                className="nut-rong nut-lon"
+              >
+                Đăng nhập
+              </CompleteButton>
+            </ShakeField>
+          </form>
+        </div>
+        <p className="dang-nhap-chan">Đồ án Công nghệ phần mềm · Nhóm 10</p>
+      </main>
+    </div>
   )
 }

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="c4WmGrad" x1="58" y1="12" x2="58" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f5a536"/>
+      <stop offset="100%" stop-color="#9e5c16"/>
+    </linearGradient>
+    <linearGradient id="c4Icon" x1="316" y1="16" x2="342" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb84d"/>
+      <stop offset="100%" stop-color="#ea8a15"/>
+    </linearGradient>
+    <linearGradient id="c4FadeMask" x1="0" y1="40" x2="0" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="72%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.04"/>
+    </linearGradient>
+    <mask id="c4Mask">
+      <rect x="0" y="0" width="360" height="156" fill="url(#c4FadeMask)"/>
+    </mask>
+  </defs>
+  <!-- Concentric ripple arcs (matching 4th_card.jpg) -->
+  <g stroke="#f5a536" stroke-width="1" fill="none">
+    <circle cx="300" cy="144" r="64" opacity="0.07"/>
+    <circle cx="300" cy="144" r="98" opacity="0.045"/>
+    <circle cx="300" cy="144" r="132" opacity="0.025"/>
+  </g>
+  <!-- Large cloche watermark (lifted slightly so base tray stays clearly visible) -->
+  <g mask="url(#c4Mask)">
+    <g transform="translate(230, 38) scale(1.12)" stroke="url(#c4WmGrad)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Steam -->
+      <path d="M44 33 C41 28, 47 24, 44 18"/>
+      <path d="M58 29 C55 23, 61 19, 58 12"/>
+      <path d="M72 33 C69 28, 75 24, 72 18"/>
+      <!-- Knob -->
+      <path d="M51.5 44 A6.5 6.5 0 0 1 64.5 44"/>
+      <!-- Dome -->
+      <path d="M16 79 A42 35 0 0 1 100 79 Z"/>
+      <!-- Inner specular arc -->
+      <path d="M27 72 A30 24 0 0 1 46 54"/>
+      <!-- Base tray -->
+      <path d="M6 85 H110 C107 93, 100 96, 92 96 H24 C16 96, 9 93, 6 85 Z"/>
+    </g>
+  </g>
+  <!-- Crisp small cloche icon (top-right) -->
+  <g transform="translate(314, 13) scale(0.26)" stroke="url(#c4Icon)" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 33 C41 28, 47 24, 44 18"/>
+    <path d="M58 29 C55 23, 61 19, 58 12"/>
+    <path d="M72 33 C69 28, 75 24, 72 18"/>
+    <path d="M51.5 44 A6.5 6.5 0 0 1 64.5 44"/>
+    <path d="M16 79 A42 35 0 0 1 100 79 Z"/>
+    <path d="M27 72 A30 24 0 0 1 46 54"/>
+    <line x1="8" y1="86" x2="108" y2="86"/>
+  </g>
+</svg>

@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { CloseOutlined, ExclamationCircleFilled, PrinterOutlined } from '@ant-design/icons'
 import { dinhDangTien, goiApi } from '../api'
+import SecurePayButton from '../components/microkit/SecurePayButton.jsx'
 
 const HINH_THUC = { TIEN_MAT: 'Tiền mặt', CHUYEN_KHOAN: 'Chuyển khoản', THE: 'Thẻ', VNPAY: 'VNPay' }
 
@@ -12,6 +14,7 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
   const [daThanhToan, setDaThanhToan] = useState(null)
   const [dangGui, setDangGui] = useState(false)
   const [coVnPay, setCoVnPay] = useState(false)
+  const hopRef = useRef(null)
 
   // KAN-22: chi cho chon VNPay khi may chu da cau hinh ma TMN + chuoi bi mat.
   useEffect(() => {
@@ -29,6 +32,18 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
     }, 250)
     return () => clearTimeout(t)
   }, [giamGia, hoaDon.maHD])
+
+  // Khoa cuon nen, dua focus vao hop thoai va tra focus khi dong.
+  useEffect(() => {
+    const truoc = document.activeElement
+    const overflowCu = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    hopRef.current?.focus()
+    return () => {
+      document.body.style.overflow = overflowCu
+      if (truoc instanceof HTMLElement) truoc.focus()
+    }
+  }, [])
 
   async function xacNhan() {
     setDangGui(true)
@@ -51,6 +66,39 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
     }
   }
 
+  function dong() {
+    if (dangGui) return
+    if (daThanhToan) onXong()
+    else onDong()
+  }
+
+  function xuLyPhim(e) {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      dong()
+      return
+    }
+    if (e.key !== 'Tab') return
+    const hop = hopRef.current
+    if (!hop) return
+    const ds = Array.from(
+      hop.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'),
+    ).filter((el) => el.offsetParent !== null)
+    if (ds.length === 0) {
+      e.preventDefault()
+      return
+    }
+    const dau = ds[0]
+    const cuoi = ds[ds.length - 1]
+    if (e.shiftKey && (document.activeElement === dau || document.activeElement === hop)) {
+      e.preventDefault()
+      cuoi.focus()
+    } else if (!e.shiftKey && document.activeElement === cuoi) {
+      e.preventDefault()
+      dau.focus()
+    }
+  }
+
   const hd = daThanhToan || hoaDon
   const bt = daThanhToan
     ? {
@@ -64,39 +112,65 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
     : bangTinh
 
   return (
-    <div className="nen-mo" role="dialog" aria-modal="true">
-      <div className="the hop-thoai">
+    <div
+      className="nen-mo"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) dong()
+      }}
+    >
+      <div
+        ref={hopRef}
+        className="the hop-thoai"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="thanh-toan-tieu-de"
+        tabIndex={-1}
+        onKeyDown={xuLyPhim}
+      >
+        <div className="the-dau khong-in">
+          <h2 id="thanh-toan-tieu-de">{daThanhToan ? 'Hóa đơn thanh toán' : 'Thanh toán'}</h2>
+          <button type="button" className="nut-mat-khau" onClick={dong} disabled={dangGui} aria-label="Đóng hộp thoại">
+            <CloseOutlined aria-hidden="true" />
+          </button>
+        </div>
+
         <div className="hoa-don-in">
-          <h2 style={{ textAlign: 'center' }}>{daThanhToan ? 'HÓA ĐƠN THANH TOÁN' : 'Thanh toán'}</h2>
-          <p className="mo-ta" style={{ textAlign: 'center' }}>
-            Nhà hàng Nhóm 10 · {hd.tenBan} · HĐ #{hd.maHD}
-            {daThanhToan && (
-              <>
-                <br />
-                {new Date(hd.gioRa).toLocaleString('vi-VN')} · Thu ngân: {hd.thuNgan} · {HINH_THUC[hd.hinhThucThanhToan]}
-              </>
-            )}
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Món</th>
-                <th className="so">SL</th>
-                <th className="so">Đơn giá</th>
-                <th className="so">Thành tiền</th>
-              </tr>
-            </thead>
-            <tbody>
-              {hd.chiTiet.map((d) => (
-                <tr key={d.id}>
-                  <td>{d.tenMon}</td>
-                  <td className="so">{d.soLuong}</td>
-                  <td className="so">{dinhDangTien(d.donGia)}</td>
-                  <td className="so">{dinhDangTien(d.thanhTien)}</td>
+          <div className="hoa-don-dau">
+            <h3>{daThanhToan ? 'HÓA ĐƠN THANH TOÁN' : 'Chi tiết hóa đơn'}</h3>
+            <p className="mo-ta">
+              Nhà hàng Nhóm 10 · {hd.tenBan} · HĐ #{hd.maHD}
+              {daThanhToan && (
+                <>
+                  <br />
+                  {new Date(hd.gioRa).toLocaleString('vi-VN')} · Thu ngân: {hd.thuNgan} · {HINH_THUC[hd.hinhThucThanhToan]}
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="bang-cuon">
+            <table>
+              <thead>
+                <tr>
+                  <th>Món</th>
+                  <th className="so">SL</th>
+                  <th className="so">Đơn giá</th>
+                  <th className="so">Thành tiền</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {hd.chiTiet.map((d) => (
+                  <tr key={d.id}>
+                    <td>{d.tenMon}</td>
+                    <td className="so">{d.soLuong}</td>
+                    <td className="so">{dinhDangTien(d.donGia)}</td>
+                    <td className="so">{dinhDangTien(d.thanhTien)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
           {bt && (
             <table className="bang-tong">
               <tbody>
@@ -122,21 +196,21 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
         </div>
 
         {!daThanhToan && (
-          <div className="hang-cong-cu" style={{ marginTop: 12 }}>
-            <label>
+          <div className="thanh-toan-dieu-khien khong-in">
+            <label htmlFor="thanh-toan-giam-gia">
               Giảm giá (%)
               <input
+                id="thanh-toan-giam-gia"
                 type="number"
                 min="0"
                 max="50"
-                style={{ width: 90 }}
                 value={giamGia}
                 onChange={(e) => setGiamGia(e.target.value)}
               />
             </label>
-            <label>
+            <label htmlFor="thanh-toan-hinh-thuc">
               Hình thức
-              <select value={hinhThuc} onChange={(e) => setHinhThuc(e.target.value)}>
+              <select id="thanh-toan-hinh-thuc" value={hinhThuc} onChange={(e) => setHinhThuc(e.target.value)}>
                 {Object.entries(HINH_THUC).map(([k, v]) => (
                   <option key={k} value={k} disabled={k === 'VNPAY' && !coVnPay}>
                     {k === 'VNPAY' ? (coVnPay ? 'VNPay (trực tuyến)' : 'VNPay (chưa cấu hình)') : v}
@@ -146,26 +220,37 @@ export default function ThanhToan({ hoaDon, onDong, onXong }) {
             </label>
           </div>
         )}
-        {loi && <p className="thong-bao-loi">{loi}</p>}
 
-        <div className="hang-cong-cu khong-in" style={{ justifyContent: 'flex-end', marginTop: 12, marginBottom: 0 }}>
+        {loi && (
+          <p className="thong-bao-loi khong-in" role="alert" style={{ marginTop: 12 }}>
+            <ExclamationCircleFilled aria-hidden="true" />
+            <span>{loi}</span>
+          </p>
+        )}
+
+        <div className="hang-cong-cu hang-cong-cu--cuoi khong-in hop-thoai__chan">
           {daThanhToan ? (
             <>
-              <button className="nut nut-phu" onClick={() => window.print()}>
-                In hóa đơn
+              <button type="button" className="nut nut-phu" onClick={() => window.print()}>
+                <PrinterOutlined aria-hidden="true" /> In hóa đơn
               </button>
-              <button className="nut nut-chinh" onClick={onXong}>
+              <button type="button" className="nut nut-chinh" onClick={onXong}>
                 Xong
               </button>
             </>
           ) : (
             <>
-              <button className="nut nut-phu" onClick={onDong}>
+              <button type="button" className="nut nut-phu" onClick={onDong} disabled={dangGui}>
                 Hủy
               </button>
-              <button className="nut nut-xanh" onClick={xacNhan} disabled={dangGui || !bangTinh}>
-                {dangGui ? 'Đang xử lý...' : hinhThuc === 'VNPAY' ? 'Chuyển sang VNPay' : 'Xác nhận thanh toán'}
-              </button>
+              <SecurePayButton
+                processing={dangGui}
+                disabled={!bangTinh}
+                onClick={xacNhan}
+                processingLabel={hinhThuc === 'VNPAY' ? 'Đang chuyển VNPay...' : 'Đang thanh toán...'}
+              >
+                {hinhThuc === 'VNPAY' ? 'Chuyển sang VNPay' : 'Xác nhận thanh toán'}
+              </SecurePayButton>
             </>
           )}
         </div>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="c2WmGrad" x1="36" y1="0" x2="36" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f5a536"/>
+      <stop offset="100%" stop-color="#8a4f12"/>
+    </linearGradient>
+    <linearGradient id="c2Icon" x1="316" y1="16" x2="340" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb84d"/>
+      <stop offset="100%" stop-color="#ea8a15"/>
+    </linearGradient>
+    <linearGradient id="c2FadeMask" x1="0" y1="52" x2="0" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="70%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.04"/>
+    </linearGradient>
+    <mask id="c2Mask">
+      <rect x="0" y="0" width="360" height="156" fill="url(#c2FadeMask)"/>
+    </mask>
+  </defs>
+  <!-- Large receipt watermark (bottom-right, masked cleanly with zero overlap seams) -->
+  <g mask="url(#c2Mask)">
+    <g transform="translate(242, 54) scale(1.22)" stroke="url(#c2WmGrad)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 10 L15 4 L22 10 L29 4 L36 10 L43 4 L50 10 L57 4 L64 10 V84 L57 90 L50 84 L43 90 L36 84 L29 90 L22 84 L15 90 L8 84 Z"/>
+      <line x1="20" y1="26" x2="52" y2="26"/>
+      <line x1="19" y1="44" x2="40" y2="44"/>
+      <line x1="48" y1="44" x2="54" y2="44"/>
+      <line x1="19" y1="57" x2="40" y2="57"/>
+      <line x1="48" y1="57" x2="54" y2="57"/>
+      <line x1="19" y1="70" x2="40" y2="70"/>
+      <line x1="48" y1="70" x2="54" y2="70"/>
+    </g>
+  </g>
+  <!-- Crisp small receipt icon (top-right) -->
+  <g transform="translate(316, 16) scale(0.32)" stroke="url(#c2Icon)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 10 L15 4 L22 10 L29 4 L36 10 L43 4 L50 10 L57 4 L64 10 V84 L57 90 L50 84 L43 90 L36 84 L29 90 L22 84 L15 90 L8 84 Z"/>
+    <line x1="20" y1="26" x2="52" y2="26"/>
+    <line x1="19" y1="44" x2="40" y2="44"/>
+    <line x1="48" y1="44" x2="54" y2="44"/>
+    <line x1="19" y1="57" x2="40" y2="57"/>
+    <line x1="48" y1="57" x2="54" y2="57"/>
+    <line x1="19" y1="70" x2="40" y2="70"/>
+    <line x1="48" y1="70" x2="54" y2="70"/>
+  </g>
+</svg>
