@@ -628,9 +628,9 @@ CODE('''nhom10-quan-ly-nha-hang/
 P("")
 
 H2("5.3. Dữ liệu mẫu")
-P("Mặc định hệ thống khởi động với CSDL trống và chỉ tạo tài khoản quanly; Quản lý tự thêm khu vực, bàn, món và "
-  "nhân viên. Khi cần demo nhanh, đặt biến môi trường DU_LIEU_MAU=true để nạp sẵn 3 khu vực, 12 bàn, 7 món và 4 tài "
-  "khoản ứng với 4 vai trò (Bảng 5.2). Mật khẩu thử nghiệm ghi trong README, chỉ dùng cho môi trường demo.")
+P("Khi khởi động, backend tự tạo dữ liệu mẫu nếu CSDL còn trống: 3 khu vực (Tầng trệt, Sân vườn, Phòng VIP), "
+  "12 bàn, 7 món ăn và 4 tài khoản tương ứng 4 vai trò. Các tài khoản mẫu dùng chung mật khẩu thử nghiệm "
+  "được ghi trong README, chỉ dùng cho môi trường demo.")
 BANG("Bảng 5.2. Tài khoản mẫu", ["Tên đăng nhập", "Họ tên", "Vai trò"], [
     ("quanly", "Nguyễn Văn Quản", "Quản lý"), ("thungan", "Trần Thị Thu", "Thu ngân"),
     ("phucvu", "Lê Văn Phục", "Phục vụ"), ("bep", "Phạm Văn Bếp", "Bếp")], [4.5, 6, 5])
