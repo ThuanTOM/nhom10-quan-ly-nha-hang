@@ -1,0 +1,424 @@
+/* Dashboard UI upgrade — warm dark espresso & amber gold.
+   Ported from dashboard_pack/src/components/DashboardUpgrade.css for the
+   existing Tổng quan markup (.chi-so cards, .du-quick-* panel). */
+
+:root {
+  --du-border-subtle: rgba(255, 224, 178, 0.10);
+  --du-amber-400: #fbbf24;
+  --du-amber-500: #f59e0b;
+  --du-text-secondary: #a89d8e;
+  --du-transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  --du-transition-smooth: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------------------------------------------------
+   1. KPI CARDS 2, 3, 4 (2nd_card / 3rd_card / 4th_card)
+   --------------------------------------------------------- */
+.tong-quan .chi-so.chi-so--nang-cap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0;
+  min-width: 0;
+  padding: 20px 22px;
+  border-radius: var(--du-radius-card, 16px);
+  overflow: hidden;
+  /* Tông tối lì ấm rất nhẹ, đồng bộ với thẻ Doanh thu 7 ngày */
+  background:
+    radial-gradient(95% 90% at 100% 100%, rgba(217, 138, 43, 0.055) 0%, rgba(28, 25, 20, 0) 62%),
+    linear-gradient(160deg, #1f1b16 0%, #191612 100%);
+  border: 1px solid rgba(255, 226, 185, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 198, 0.04),
+    0 6px 20px rgba(0, 0, 0, 0.24);
+  transition:
+    transform var(--du-transition-smooth, 260ms cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--du-transition-smooth, 260ms cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--du-transition-smooth, 260ms cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Tắt hoàn toàn lớp viền cam phát sáng cũ */
+.tong-quan .chi-so.chi-so--nang-cap::before {
+  content: none;
+}
+
+.tong-quan .chi-so.chi-so--nang-cap:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 179, 86, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 198, 0.06),
+    0 10px 24px rgba(0, 0, 0, 0.30);
+}
+
+/* Tắt lớp viền cam phát sáng cũ khi hover (nếu có) */
+.tong-quan .chi-so.chi-so--nang-cap:hover::before {
+  content: none;
+}
+
+/* Lớp SVG nền + icon + watermark, neo cạnh phải để không cắt watermark */
+.tong-quan .chi-so.chi-so--nang-cap .chi-so__nen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 0;
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  transition: transform var(--du-transition-smooth);
+}
+
+.tong-quan .chi-so.chi-so--nang-cap:hover .chi-so__nen {
+  transform: scale(1.03);
+  transform-origin: right center;
+}
+
+.tong-quan .chi-so.chi-so--nang-cap .chi-so__nhan,
+.tong-quan .chi-so.chi-so--nang-cap .chi-so__gia-tri,
+.tong-quan .chi-so.chi-so--nang-cap .chi-so__phu {
+  position: relative;
+  z-index: 1;
+  padding-right: 72px;
+}
+
+.tong-quan .chi-so.chi-so--nang-cap .chi-so__nhan {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: #f0e8dc;
+}
+
+.tong-quan .chi-so.chi-so--nang-cap .chi-so__gia-tri {
+  margin: 0 0 10px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0;
+  color: #ffffff;
+}
+
+.tong-quan .chi-so.chi-so--nang-cap .chi-so__tong {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--du-text-secondary);
+}
+
+.noi-dung-chinh .tong-quan .chi-so.chi-so--nang-cap .chi-so__phu {
+  max-width: none; /* index.css caps cards 2/4 meta at 114px (90px for card 3) on narrow desktops */
+  margin-top: auto;
+  padding-right: 92px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--du-text-secondary);
+}
+
+/* Bỏ glow mạnh riêng trên Card 4 để cả 4 thẻ đều mắt */
+.tong-quan .chi-so.chi-so--nang-cap.chi-so--mon-ban {
+  background:
+    radial-gradient(95% 90% at 100% 100%, rgba(217, 138, 43, 0.06) 0%, rgba(28, 25, 20, 0) 62%),
+    linear-gradient(160deg, #1f1b16 0%, #191612 100%);
+  border-color: rgba(255, 226, 185, 0.09);
+}
+
+/* ---------------------------------------------------------
+   2. QUICK ACTIONS PANEL ("Thao tác nhanh")
+   --------------------------------------------------------- */
+.du-quick-panel {
+  position: relative;
+  padding: 20px 18px 18px;
+  border-radius: 18px;
+  background:
+    radial-gradient(70% 90% at 100% 45%, rgba(245, 158, 11, 0.16) 0%, rgba(245, 158, 11, 0) 68%),
+    radial-gradient(60% 55% at 15% 0%, rgba(245, 158, 11, 0.09) 0%, rgba(245, 158, 11, 0) 65%),
+    linear-gradient(180deg, #241e18 0%, #1a1612 100%);
+  border: 1px solid rgba(255, 224, 178, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 195, 0.08),
+    inset -1px 0 18px rgba(245, 158, 11, 0.06),
+    0 12px 30px rgba(0, 0, 0, 0.34);
+  overflow: hidden;
+}
+
+.du-quick-panel__title {
+  margin: 0 0 14px 2px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f6f0e6;
+  letter-spacing: 0.01em;
+}
+
+.du-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.du-quick-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 238, 210, 0.16);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 245, 230, 0.055) 0%,
+    rgba(255, 245, 230, 0.025) 100%
+  );
+  color: #f5f0e8;
+  font-family: var(--q-font-body);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition:
+    transform var(--du-transition-fast),
+    border-color var(--du-transition-fast),
+    background var(--du-transition-fast),
+    box-shadow var(--du-transition-fast);
+}
+
+/* Shimmer ánh vàng quét ngang khi hover */
+.du-quick-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 198, 92, 0.12) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.du-quick-btn:hover {
+  transform: translateX(2px);
+  border-color: rgba(245, 165, 54, 0.56);
+  background: linear-gradient(
+    90deg,
+    rgba(245, 158, 11, 0.13) 0%,
+    rgba(255, 245, 230, 0.04) 100%
+  );
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.28),
+    0 0 18px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(255, 212, 138, 0.18);
+}
+
+.du-quick-btn:hover::after {
+  transform: translateX(120%);
+}
+
+.du-quick-btn:active {
+  transform: translateX(1px) scale(0.992);
+  border-color: rgba(245, 165, 54, 0.72);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.du-quick-btn:focus-visible {
+  outline: 2px solid var(--du-amber-400);
+  outline-offset: 2px;
+}
+
+.du-quick-btn__left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.du-quick-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--du-amber-500);
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.36));
+  transition: transform var(--du-transition-fast), filter var(--du-transition-fast);
+}
+
+.du-quick-btn__icon svg {
+  display: block;
+}
+
+.du-quick-btn:hover .du-quick-btn__icon {
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.58));
+}
+
+.du-quick-btn__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.du-quick-btn__chevron {
+  position: relative;
+  z-index: 1;
+  color: rgba(245, 239, 230, 0.52);
+  flex-shrink: 0;
+  transition: transform var(--du-transition-fast), color var(--du-transition-fast);
+}
+
+.du-quick-btn:hover .du-quick-btn__chevron {
+  color: var(--du-amber-400);
+  transform: translateX(4px);
+}
+
+/* 1200–1439px: 4 columns squeeze cards below 278px; 2x2 keeps watermark clear of text. */
+@media (min-width: 1200px) and (max-width: 1439.95px) {
+  .tong-quan .sk-reveal__content > .luoi-chi-so {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Card mobile: ảnh nền trải theo chiều ngang để watermark không lấn chữ */
+@media (max-width: 640px) {
+  .tong-quan .chi-so.chi-so--nang-cap {
+    padding: 16px;
+  }
+
+  .tong-quan .chi-so.chi-so--nang-cap .chi-so__nen {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* ---------------------------------------------------------
+   REFRESH BUTTON ("Làm mới" — kính mờ chuyển sắc xám ấm → nâu đồng)
+   --------------------------------------------------------- */
+.du-refresh-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 11px;
+  background:
+    radial-gradient(90% 120% at 92% 96%, rgba(168, 114, 48, 0.28) 0%, rgba(72, 55, 35, 0) 62%),
+    radial-gradient(80% 110% at 6% 4%, rgba(145, 136, 122, 0.16) 0%, rgba(60, 53, 43, 0) 58%),
+    linear-gradient(135deg, #2d2924 0%, #24221d 52%, #2f2519 100%);
+  color: #fcead1;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 215, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.26);
+  transition:
+    transform var(--du-transition-fast, 180ms cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--du-transition-fast, 180ms cubic-bezier(0.22, 1, 0.36, 1)),
+    filter var(--du-transition-fast, 180ms cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Viền mảnh 1px gradient chéo: xám ấm (trên-trái) → vàng đồng trầm (dưới-phải) */
+.du-refresh-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(148, 138, 124, 0.62) 0%,
+    rgba(92, 84, 72, 0.40) 48%,
+    rgba(196, 138, 68, 0.72) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  transition: opacity var(--du-transition-fast, 180ms cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.du-refresh-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 215, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.34),
+    0 0 14px rgba(196, 138, 68, 0.12);
+}
+
+.du-refresh-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.du-refresh-btn:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.du-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.du-refresh-btn__icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: #fcead1;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.du-refresh-btn:hover:not(:disabled) .du-refresh-btn__icon {
+  transform: rotate(90deg);
+}
+
+.du-refresh-btn--loading .du-refresh-btn__icon {
+  animation: du-spin 0.9s linear infinite;
+}
+
+@keyframes du-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tong-quan .chi-so.chi-so--nang-cap,
+  .tong-quan .chi-so.chi-so--nang-cap::before,
+  .tong-quan .chi-so.chi-so--nang-cap .chi-so__nen,
+  .du-quick-btn,
+  .du-quick-btn::after,
+  .du-quick-btn__icon,
+  .du-quick-btn__chevron,
+  .du-refresh-btn,
+  .du-refresh-btn__icon,
+  .luoi-chi-so > .rev-card,
+  .luoi-chi-so > .rev-card .rev-watermark__layer--bowl {
+    transition: none;
+    animation: none;
+  }
+}

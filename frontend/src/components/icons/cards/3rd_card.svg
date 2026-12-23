@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="c3WmGrad" x1="60" y1="8" x2="60" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f5a536"/>
+      <stop offset="100%" stop-color="#9e5c16"/>
+    </linearGradient>
+    <linearGradient id="c3Icon" x1="316" y1="16" x2="342" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb84d"/>
+      <stop offset="100%" stop-color="#ea8a15"/>
+    </linearGradient>
+    <linearGradient id="c3FadeMask" x1="0" y1="42" x2="0" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="72%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.04"/>
+    </linearGradient>
+    <mask id="c3Mask">
+      <rect x="0" y="0" width="360" height="156" fill="url(#c3FadeMask)"/>
+    </mask>
+  </defs>
+  <!-- Large dining table + 2 chairs + fork & spoon watermark (zero overlap artifacts via mask) -->
+  <!-- Note: Replaces accidental duplicate receipt in attached 3rd_card.jpg -->
+  <g mask="url(#c3Mask)">
+    <g transform="translate(226, 44) scale(1.02)" stroke="url(#c3WmGrad)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Fork -->
+      <path d="M44 10 V20 C44 25, 54 25, 54 20 V10"/>
+      <line x1="49" y1="10" x2="49" y2="39"/>
+      <!-- Spoon -->
+      <ellipse cx="71" cy="18" rx="6" ry="8"/>
+      <line x1="71" y1="26" x2="71" y2="39"/>
+      <!-- Table -->
+      <line x1="34" y1="51" x2="86" y2="51"/>
+      <line x1="60" y1="51" x2="60" y2="96"/>
+      <line x1="45" y1="96" x2="75" y2="96"/>
+      <!-- Left chair -->
+      <path d="M12 40 L16 70 V96"/>
+      <path d="M16 70 H35 V96"/>
+      <!-- Right chair -->
+      <path d="M108 40 L104 70 V96"/>
+      <path d="M104 70 H85 V96"/>
+    </g>
+  </g>
+  <!-- Crisp small active table icon (top-right) -->
+  <g transform="translate(314, 15) scale(0.24)" stroke="url(#c3Icon)" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 10 V20 C44 25, 54 25, 54 20 V10"/>
+    <line x1="49" y1="10" x2="49" y2="39"/>
+    <ellipse cx="71" cy="18" rx="6" ry="8"/>
+    <line x1="71" y1="26" x2="71" y2="39"/>
+    <line x1="34" y1="51" x2="86" y2="51"/>
+    <line x1="60" y1="51" x2="60" y2="96"/>
+    <line x1="45" y1="96" x2="75" y2="96"/>
+    <path d="M12 40 L16 70 V96"/>
+    <path d="M16 70 H35 V96"/>
+    <path d="M108 40 L104 70 V96"/>
+    <path d="M104 70 H85 V96"/>
+  </g>
+</svg>
