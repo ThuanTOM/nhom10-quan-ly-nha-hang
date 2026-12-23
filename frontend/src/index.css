@@ -448,6 +448,12 @@ tfoot th { font-size: 13px; }
 .bang-goi-mon .the-dau { margin-bottom: 16px; }
 .bang-goi-mon .the-dau .mo-ta { margin-top: 4px; }
 .bang-goi-mon tfoot th.so { font-family: var(--q-font-mono); font-size: 13px; }
+/* Cot hep: thu khoang cach de nut Xoa hien du, khong phai cuon ngang */
+.bang-goi-mon th, .bang-goi-mon td { padding: 10px 5px; }
+.bang-goi-mon th:first-child, .bang-goi-mon td:first-child { padding-left: 12px; }
+.bang-goi-mon th:last-child, .bang-goi-mon td:last-child { padding-right: 10px; }
+.bang-goi-mon td.so, .bang-goi-mon td .nhan, .bang-goi-mon td .nut { white-space: nowrap; }
+.bang-goi-mon td .nut-nho { padding: 4px 8px; }
 .form-goi-mon {
   display: grid; gap: 12px; margin: 16px 0; padding: 16px;
   background: #191612; border: 1px solid var(--q-border); border-radius: var(--q-radius-md);

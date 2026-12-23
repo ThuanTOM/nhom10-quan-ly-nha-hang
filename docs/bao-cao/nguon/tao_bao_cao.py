@@ -628,9 +628,9 @@ CODE('''nhom10-quan-ly-nha-hang/
 P("")
 
 H2("5.3. Dữ liệu mẫu")
-P("Khi khởi động, backend tự tạo dữ liệu mẫu nếu CSDL còn trống: 3 khu vực (Tầng trệt, Sân vườn, Phòng VIP), "
-  "12 bàn, 7 món ăn và 4 tài khoản tương ứng 4 vai trò. Các tài khoản mẫu dùng chung mật khẩu thử nghiệm "
-  "được ghi trong README, chỉ dùng cho môi trường demo.")
+P("Mặc định hệ thống khởi động với CSDL trống và chỉ tạo tài khoản quanly; Quản lý tự thêm khu vực, bàn, món và "
+  "nhân viên. Khi cần demo nhanh, đặt biến môi trường DU_LIEU_MAU=true để nạp sẵn 3 khu vực, 12 bàn, 7 món và 4 tài "
+  "khoản ứng với 4 vai trò (Bảng 5.2). Mật khẩu thử nghiệm ghi trong README, chỉ dùng cho môi trường demo.")
 BANG("Bảng 5.2. Tài khoản mẫu", ["Tên đăng nhập", "Họ tên", "Vai trò"], [
     ("quanly", "Nguyễn Văn Quản", "Quản lý"), ("thungan", "Trần Thị Thu", "Thu ngân"),
     ("phucvu", "Lê Văn Phục", "Phục vụ"), ("bep", "Phạm Văn Bếp", "Bếp")], [4.5, 6, 5])
@@ -750,7 +750,7 @@ B(["Hoàn thành phần mềm quản lý nhà hàng chạy được, phủ đủ
    "Tích hợp thanh toán trực tuyến VNPay sandbox có kiểm chữ ký, kiểm số tiền và chống ghi nhận trùng.",
    "Chatbot tự viết hỗ trợ nhân viên, không phụ thuộc dịch vụ AI trả phí.",
    "57 ca kiểm thử tự động cho các quy tắc nghiệp vụ; README hướng dẫn chạy từng bước; chạy được trên Codespaces.",
-   "Áp dụng Scrum thực tế: 6 Epic, 36 issue, 3 sprint có story point; 26 Pull Request đã gộp trên GitHub."])
+   "Áp dụng Scrum thực tế: 6 Epic, 36 issue, 3 sprint có story point; hơn 25 Pull Request đã gộp trên GitHub."])
 
 H2("7.2. Hạn chế")
 B(["Phiên đăng nhập lưu trong bộ nhớ máy chủ, khởi động lại backend thì người dùng phải đăng nhập lại; chưa hỗ trợ chạy nhiều máy chủ.",
