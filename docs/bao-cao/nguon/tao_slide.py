@@ -193,7 +193,7 @@ anh(s, "13_jira_backlog.jpg", Cm(17.2), Cm(3.5), Cm(15.3), Cm(13.6))
 
 # ---------- 8. Git ----------
 s = slide_moi("Quy trình quản lý mã nguồn", "feature/KAN-xx → develop → main, mọi thay đổi đi qua Pull Request",
-              "Tên nhánh, commit, PR đều mang mã issue để Jira tự liên kết. 26 PR đã gộp, không commit thẳng lên main.")
+              "Tên nhánh, commit, PR đều mang mã issue để Jira tự liên kết. Hơn 25 PR đã gộp, không commit thẳng lên main.")
 anh(s, "sd_quy_trinh_git.png", Cm(1.5), Cm(3.4), Cm(31), Cm(6.2), False)
 anh(s, "11_github_pr.jpg", Cm(6), Cm(9.8), Cm(22), Cm(7.6))
 
@@ -273,7 +273,7 @@ bang(s, Cm(1.5), Cm(11.9), Cm(31), [
 # ---------- 18. Ket luan ----------
 s = slide_moi("Kết luận và hướng phát triển")
 cot = [("Đạt được", XANH, ["Phủ đủ luồng mở bàn → báo cáo", "Phân quyền 4 vai trò, BCrypt", "VNPay sandbox an toàn",
-                           "Chatbot tự viết, không tốn phí", "57 test, README, Codespaces", "Scrum thật: 3 sprint, 26 PR"]),
+                           "Chatbot tự viết, không tốn phí", "57 test, README, Codespaces", "Scrum thật: 3 sprint, hơn 25 PR"]),
        ("Hạn chế", RGBColor(0xB9, 0x1C, 0x1C), ["Phiên lưu trong bộ nhớ", "Bếp làm mới 5 giây, chưa realtime",
                                                  "Chưa test giao diện tự động", "VNPay mới ở sandbox"]),
        ("Hướng phát triển", RGBColor(0x05, 0x96, 0x69), ["WebSocket cho bếp và sơ đồ bàn", "JWT / Redis cho phiên",
