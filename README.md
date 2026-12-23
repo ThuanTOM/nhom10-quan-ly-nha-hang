@@ -92,7 +92,7 @@ cd backend && ./mvnw spring-boot:run
 
 Lần đầu Maven tải thư viện mất vài phút. Chạy xong khi thấy dòng `Started BackendApplication`. Kiểm tra bằng trình duyệt: http://localhost:8080/api/health → `{"status":"UP",...}`.
 
-Mặc định backend dùng **H2 trong bộ nhớ**: không cần cài CSDL, dữ liệu mẫu tự nạp, nhưng **tắt backend là mất dữ liệu** đã nhập. Muốn giữ dữ liệu thì dùng [MySQL](#cách-3-lưu-dữ-liệu-lâu-dài-bằng-mysql).
+Mặc định backend dùng **H2 trong bộ nhớ**: không cần cài CSDL, nhưng **tắt backend là mất dữ liệu** đã nhập. Muốn giữ dữ liệu thì dùng [MySQL](#cách-3-lưu-dữ-liệu-lâu-dài-bằng-mysql).
 
 ### Bước 4 – Chạy frontend (cửa sổ terminal thứ hai)
 
@@ -136,7 +136,7 @@ Lần sau chỉ cần chạy lại Bước 3 và `npm run dev` ở Bước 4. Sa
    ./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql
    ```
 
-Bảng do Hibernate tự tạo ở lần chạy đầu; dữ liệu mẫu chỉ nạp khi bảng còn trống nên không bị trùng. Frontend chạy như cũ.
+Bảng do Hibernate tự tạo ở lần chạy đầu; tài khoản `quanly` (và dữ liệu mẫu nếu bật) chỉ được tạo khi bảng còn trống nên không bị trùng. Frontend chạy như cũ.
 
 Đổi máy chủ / tài khoản bằng biến môi trường `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` (mặc định khớp với script: `localhost:3306`, `quanlynhahang`, `nhahang` / `Nhahang@2026` – **chỉ dùng cho máy dev**).
 
@@ -144,16 +144,24 @@ Bảng do Hibernate tự tạo ở lần chạy đầu; dữ liệu mẫu chỉ 
 
 ## Tài khoản mẫu
 
+Mặc định hệ thống **để trống**, chỉ có sẵn tài khoản `quanly` / `123456`. Đăng nhập xong, Quản lý tự thêm khu vực, bàn, món và nhân viên.
+
+Muốn có sẵn 4 tài khoản dưới đây cùng 7 món và 12 bàn để demo nhanh, đặt biến này **trước khi** chạy backend (cùng cửa sổ, CSDL còn trống):
+
+```powershell
+$env:DU_LIEU_MAU = "true"
+```
+
 Mật khẩu chung: `123456` (chỉ dùng khi chạy thử).
 
 | Tên đăng nhập | Vai trò | Thấy các màn hình |
 |---|---|---|
-| `quanly` | Quản lý | Sơ đồ bàn, Bếp, Báo cáo, Quản lý bàn, Thực đơn, Nhân viên |
+| `quanly` | Quản lý | Tổng quan, Sơ đồ bàn, Bếp, Báo cáo, Quản lý bàn, Thực đơn, Nhân viên |
 | `thungan` | Thu ngân | Sơ đồ bàn (thanh toán) |
 | `phucvu` | Phục vụ | Sơ đồ bàn (mở bàn, gọi món) |
 | `bep` | Bếp | Bếp |
 
-Kịch bản demo ngắn: `phucvu` mở **Bàn 1** → gọi món → `bep` bấm **Bắt đầu làm** rồi **Xong** → `thungan` chọn Bàn 1 → **Thanh toán** → `quanly` xem **Báo cáo**.
+Kịch bản demo ngắn (khi bật dữ liệu mẫu): `phucvu` mở **Bàn 1** → gọi món → `bep` bấm **Bắt đầu làm** rồi **Xong** → `thungan` chọn Bàn 1 → **Thanh toán** → `quanly` xem **Báo cáo**.
 
 ---
 
