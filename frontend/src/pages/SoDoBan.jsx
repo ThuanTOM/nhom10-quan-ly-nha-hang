@@ -27,7 +27,8 @@ export default function SoDoBan({ nguoiDung }) {
   const [dangMoBan, setDangMoBan] = useState(false)
   const [dangGoiMon, setDangGoiMon] = useState(false)
   const [dangXoaMon, setDangXoaMon] = useState(null)
-  const [dangThanhToan, setDangThanhToan] = useState(false)
+  // Giu rieng hoa don dang thanh toan: thu tien xong ban thanh TRONG, so do tu lam moi khong duoc lam mat hop thoai.
+  const [hoaDonThanhToan, setHoaDonThanhToan] = useState(null)
 
   const duocThanhToan = ['QUAN_LY', 'THU_NGAN'].includes(nguoiDung.vaiTro)
 
@@ -383,7 +384,7 @@ export default function SoDoBan({ nguoiDung }) {
                 </button>
               )}
               {duocThanhToan && hoaDonXem.chiTiet.length > 0 && (
-                <button type="button" className="nut nut-chinh" onClick={() => setDangThanhToan(true)}>
+                <button type="button" className="nut nut-chinh" onClick={() => setHoaDonThanhToan(hoaDonXem)}>
                   <CreditCardOutlined aria-hidden="true" /> Thanh toán
                 </button>
               )}
@@ -411,12 +412,12 @@ export default function SoDoBan({ nguoiDung }) {
         )}
       </aside>
 
-      {dangThanhToan && hoaDonXem && (
+      {hoaDonThanhToan && (
         <ThanhToan
-          hoaDon={hoaDonXem}
-          onDong={() => setDangThanhToan(false)}
+          hoaDon={hoaDonThanhToan}
+          onDong={() => setHoaDonThanhToan(null)}
           onXong={() => {
-            setDangThanhToan(false)
+            setHoaDonThanhToan(null)
             setHoaDon(null)
             taiSoDo().catch(() => {})
             toast.thanhCong('Đã thanh toán hóa đơn')
