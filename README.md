@@ -1,5 +1,7 @@
 # Quản lý nhà hàng – Nhóm 10
 
+[![CI](https://github.com/ThuanTOM/nhom10-quan-ly-nha-hang/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ThuanTOM/nhom10-quan-ly-nha-hang/actions/workflows/ci.yml)
+
 Đồ án môn **Công nghệ phần mềm**. Phần mềm quản lý nhà hàng: sơ đồ bàn, gọi món, màn hình bếp, thanh toán (tiền mặt / chuyển khoản / thẻ / VNPay), báo cáo doanh thu, quản lý thực đơn – bàn – nhân viên, chatbot hỗ trợ.
 
 ## Mục lục
@@ -7,12 +9,13 @@
 2. [Cách nhanh nhất: chạy trên GitHub Codespaces](#cách-1-chạy-trên-github-codespaces-không-cần-cài-gì)
 3. [Chạy trên máy cá nhân](#cách-2-chạy-trên-máy-cá-nhân)
 4. [Lưu dữ liệu bằng MySQL](#cách-3-lưu-dữ-liệu-lâu-dài-bằng-mysql)
-5. [Tài khoản mẫu](#tài-khoản-mẫu)
-6. [Bật thanh toán VNPay sandbox](#bật-thanh-toán-vnpay-sandbox)
-7. [Chạy test và build](#chạy-test-và-build)
-8. [Xử lý lỗi thường gặp](#xử-lý-lỗi-thường-gặp)
-9. [Chức năng chính](#chức-năng-chính)
-10. [Quy ước làm việc](#quy-ước-làm-việc)
+5. [Chạy bằng Docker](#cách-4-chạy-bằng-docker)
+6. [Tài khoản mẫu](#tài-khoản-mẫu)
+7. [Bật thanh toán VNPay sandbox](#bật-thanh-toán-vnpay-sandbox)
+8. [Chạy test và build](#chạy-test-và-build)
+9. [Xử lý lỗi thường gặp](#xử-lý-lỗi-thường-gặp)
+10. [Chức năng chính](#chức-năng-chính)
+11. [Quy ước làm việc](#quy-ước-làm-việc)
 
 ## Công nghệ
 
@@ -26,7 +29,9 @@
 backend/        Spring Boot API – cổng 8080
 frontend/       React – cổng 5173 (tự chuyển /api/* sang backend)
 docs/database/  Script tạo CSDL MySQL
+docs/ai/        Khai báo sử dụng AI
 .devcontainer/  Cấu hình GitHub Codespaces (Java + Node + MySQL)
+.github/        Pipeline CI/CD (GitHub Actions)
 ```
 
 ---
@@ -142,6 +147,25 @@ Bảng do Hibernate tự tạo ở lần chạy đầu; dữ liệu mẫu chỉ 
 
 ---
 
+## Cách 4: Chạy bằng Docker
+
+Chỉ cần [Docker Desktop](https://www.docker.com/products/docker-desktop/) (hoặc Docker Engine có Compose), không cần cài Java, Node hay MySQL. Chạy ở thư mục gốc repo:
+
+```powershell
+docker compose up -d --build
+```
+
+Lần đầu mất vài phút. Mở http://localhost:5173 và đăng nhập bằng [tài khoản mẫu](#tài-khoản-mẫu). Dữ liệu lưu trong MySQL nên tắt đi bật lại vẫn còn.
+
+Tắt hệ thống, giữ dữ liệu:
+```powershell
+docker compose down
+```
+
+Muốn dùng VNPay thì đặt `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` như [mục bên dưới](#bật-thanh-toán-vnpay-sandbox) trước khi chạy `docker compose up`. Nếu cổng 5173 đang bận vì `npm run dev`, tắt cửa sổ đó trước.
+
+---
+
 ## Tài khoản mẫu
 
 Mật khẩu chung: `123456` (chỉ dùng khi chạy thử).
@@ -192,6 +216,11 @@ cd backend
 ```
 Test tự động dùng H2, không cần MySQL. macOS / Linux: `./mvnw test`.
 
+Thử đột biến phần tính tiền (báo cáo ở `backend/target/pit-reports/index.html`):
+```powershell
+.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage
+```
+
 ```powershell
 cd frontend
 ```
@@ -217,6 +246,10 @@ Backend chưa chạy hoặc chưa khởi động xong. Kiểm tra http://localho
 Một số phần mềm bảo mật chặn Java tạo file trong thư mục Temp. Chạy backend kèm thư mục tạm khác:
 ```powershell
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.jvmArguments=-Djdk.net.unixdomain.tmpdir=C:/Users/Public"
+```
+Thử đột biến báo `MINION_DIED` cũng do nguyên nhân này, đặt thư mục tạm cho Maven rồi chạy lại:
+```powershell
+$env:MAVEN_OPTS = "-Djava.io.tmpdir=C:/Users/Public -Djdk.net.unixdomain.tmpdir=C:/Users/Public"
 ```
 
 ### `./mvnw: Permission denied` (macOS / Linux)
@@ -261,6 +294,8 @@ API dùng token: `POST /api/auth/login` lấy `token`, các lệnh gọi sau g�
 - Commit message bắt đầu bằng mã Jira: `KAN-5: them API danh sach mon an`.
 - Xong việc mở Pull Request vào `develop`, cần 1 người review rồi mới merge. Phát hành bằng Pull Request `develop` → `main`.
 - Không commit mật khẩu, khóa VNPay hay file `.env`.
+- Mỗi Pull Request tự chạy pipeline [CI](.github/workflows/ci.yml): test đơn vị, test API, thử đột biến, lint, build, rồi dựng và gọi thử bằng Docker. Pipeline xanh mới gộp.
+- Phát hành: cập nhật [CHANGELOG.md](CHANGELOG.md), gộp vào `main`, rồi gắn thẻ `vCHÍNH.PHỤ.VÁ` trên `main`. Pipeline tự tạo bản phát hành trên GitHub và đưa ảnh Docker lên GitHub Container Registry.
 
 | Vai trò | Nhiệm vụ chính |
 |---|---|
