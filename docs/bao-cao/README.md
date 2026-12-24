@@ -4,7 +4,7 @@
 |---|---|
 | `Nhom10-BaoCao-QuanLyNhaHang.pdf` | Báo cáo đồ án theo mẫu CMP101, 5 chương, 59 trang A4 (bản nộp) |
 | `Nhom10-BaoCao-QuanLyNhaHang.docx` | Bản Word để chỉnh sửa |
-| `Nhom10-ThuyetTrinh-QuanLyNhaHang.pptx` | Slide thuyết trình, 29 slide, có ghi chú lời nói |
+| `Nhom10-ThuyetTrinh-QuanLyNhaHang.pptx` | Slide thuyết trình, 28 slide, có ghi chú lời nói |
 
 ## Sinh lại từ mã nguồn (`nguon/`)
 
