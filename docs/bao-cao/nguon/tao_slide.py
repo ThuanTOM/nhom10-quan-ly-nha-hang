@@ -314,12 +314,8 @@ bang(s, 1.6, 4.3, [4, 12.2, 2.6], [["Mặt", "Phải làm", "Mức"], ["Yêu c�
 chu(s, 22, 3.3, 10, .9, "Kế hoạch bảo trì", 18, True)
 bang(s, 22, 4.3, [4.2, 6], [["Tình huống", "Cách xử lý"], ["Khẩn cấp", "Xong trong 4 giờ"], ["Mức cao", "Xong trong 1 ngày"], ["Sao lưu", "Mỗi ngày"], ["Bản mới lỗi", "Chạy lại bản Docker cũ"], ["Mất hệ thống", "Ghi phiếu giấy"]], 16, 1.8, dam_cot=(0,))
 
-# ==== AI
-C5 = "Chương 5 · Tổng kết"
-s = slide("AI giúp làm nhanh, nhưng đã sai và phải kiểm lại", C5, "Trả lời trung thực. Mỗi người chuẩn bị giải thích phần mã mình đứng tên. Thuần nói cách mình đã kiểm tra kết quả của AI.\nChi tiết ở thư mục docs/ai trong kho mã.")
-muc(s, 1.6, 3.5, 9.4, "Đã dùng cho", ["Claude Code, từ 10/12", "Thực đơn, nhân viên, chatbot, VNPay, MySQL", "Docker, CI/CD, test", "Báo cáo, sơ đồ, bộ slide này"], CHU, 20, 16); muc(s, 12.2, 3.5, 9.4, "AI đã làm sai", ["Đổi giao diện làm ô ghi chú tràn khung", "Hiểu nhầm yêu cầu, xóa cả tài khoản mẫu", "Báo cáo bản đầu sai bố cục 5 chương"], rgb("B91C1C"), 20, 16); muc(s, 22.8, 3.5, 9.4, "Cách kiểm lại", ["78 test tự động, 31 test case", "Pipeline chạy ở mỗi pull request", "Tự chạy thử giao diện: phát hiện phucvu không đăng nhập được"], LUC, 20, 16)
-
 # ==== Tong ket
+C5 = "Chương 5 · Tổng kết"
 s = slide("Đủ 11 yêu cầu, còn yếu ở phân công và quy trình", C5, "Nêu khuyết điểm kèm nguyên nhân. Không né phần phân công.\nPhân bổ không đều: không chia nhỏ việc theo người từ sprint 1. CI có muộn: ưu tiên chức năng trước.")
 muc(s, 1.6, 3.5, 9.4, "Kết quả", ["11 trên 11 yêu cầu chức năng", "6 trên 6 yêu cầu phi chức năng", "Dựng lại bằng một lệnh", "VNPay mới chạy ở môi trường thử"], LUC, 20, 16); muc(s, 12.2, 3.5, 9.4, "Khuyết điểm", ["Việc phân bổ không đều giữa các thành viên", "Chưa duyệt chéo, CI có muộn", "Khởi động lại phải đăng nhập lại", "Chưa khảo sát nhà hàng thật"], rgb("B91C1C"), 20, 16); muc(s, 22.8, 3.5, 9.4, "Hướng mở rộng", ["Khách gọi món bằng mã QR", "Quản lý kho, tự ngừng bán khi hết nguyên liệu", "Hoàn tiền VNPay, lưu phiên ngoài bộ nhớ"], CHU, 20, 16)
 
