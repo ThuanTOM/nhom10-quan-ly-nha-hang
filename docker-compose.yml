@@ -1,0 +1,47 @@
+# Chay ca he thong bang mot lenh: docker compose up -d --build  ->  http://localhost:5173
+# Mat khau mac dinh chi dung de chay thu; doi bang bien moi truong DB_PASS, DB_ROOT_PASS.
+name: nhahang-nhom10
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: quanlynhahang
+      MYSQL_USER: nhahang
+      MYSQL_PASSWORD: ${DB_PASS:-Nhahang@2026}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS:-root-dev-only}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u nhahang -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      TZ: Asia/Ho_Chi_Minh
+      DB_HOST: db
+      DB_PASS: ${DB_PASS:-Nhahang@2026}
+      # Khoa VNPay lay tu may dang chay, de trong thi chi tat hinh thuc VNPay
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  mysql-data:
