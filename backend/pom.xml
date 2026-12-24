@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.nhom10</groupId>
 	<artifactId>backend</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0</version>
 	<name>backend</name>
 	<description/>
 	<url/>
@@ -124,6 +124,33 @@
 						</configuration>
 					</execution>
 				</executions>
+			</plugin>
+			<!-- KAN-30: thu dot bien phan tinh tien: mvnw test-compile org.pitest:pitest-maven:mutationCoverage -->
+			<plugin>
+				<groupId>org.pitest</groupId>
+				<artifactId>pitest-maven</artifactId>
+				<version>1.31.1</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-junit5-plugin</artifactId>
+						<version>1.2.3</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<targetClasses>
+						<param>com.nhom10.nhahang.service.ThanhToanService</param>
+					</targetClasses>
+					<targetTests>
+						<param>com.nhom10.nhahang.service.TinhTienKhoaHanhViTest</param>
+					</targetTests>
+					<outputFormats>
+						<param>HTML</param>
+						<param>XML</param>
+					</outputFormats>
+					<timestampedReports>false</timestampedReports>
+					<mutationThreshold>90</mutationThreshold>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
