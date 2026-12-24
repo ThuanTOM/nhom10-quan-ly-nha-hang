@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend - test don vi, test API, thu dot bien
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Test don vi va test API
+        run: ./mvnw -B test
+      - name: Thu dot bien phan tinh tien
+        run: ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
+      - name: Luu bao cao test
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bao-cao-test-backend
+          path: |
+            backend/target/surefire-reports
+            backend/target/pit-reports
+
+  frontend:
+    name: Frontend - lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    name: Docker - dung va chay thu ca he thong
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dung va chay
+        run: docker compose up -d --build
+      - name: Goi thu he thong
+        run: bash scripts/kiem-tra-nhanh.sh
+      - name: Nhat ky khi loi
+        if: failure()
+        run: docker compose logs --tail 200
+
+  phat-hanh:
+    name: Phat hanh theo the phien ban
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dua anh Docker len GitHub Container Registry
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for phan in backend frontend; do
+            anh="ghcr.io/${GITHUB_REPOSITORY,,}/$phan:${GITHUB_REF_NAME#v}"
+            docker build -t "$anh" "$phan"
+            docker push "$anh"
+          done
+      - name: Tao ban phat hanh, noi dung lay tu CHANGELOG.md
+        run: |
+          awk -v v="[${GITHUB_REF_NAME#v}]" '/^## /{in_ban=index($0, v)>0; next} in_ban' CHANGELOG.md > ghi-chu.md
+          test -s ghi-chu.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file ghi-chu.md
