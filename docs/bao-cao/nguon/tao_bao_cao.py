@@ -44,7 +44,7 @@ def dat_font(style, size, bold=None, italic=None, color=None):
 st = doc.styles
 dat_font(st["Normal"], 13)
 pf = st["Normal"].paragraph_format
-pf.line_spacing = 1.5; pf.space_after = Pt(6); pf.space_before = Pt(0)
+pf.line_spacing = 1.3; pf.space_after = Pt(6); pf.space_before = Pt(0)
 pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
 for name, size, before, after in (("Heading 1", 16, 0, 18), ("Heading 2", 14, 12, 6), ("Heading 3", 13, 8, 4)):
@@ -58,7 +58,7 @@ st["Heading 1"].paragraph_format.page_break_before = True
 
 for name in ("List Bullet", "List Number"):
     dat_font(st[name], 13)
-    st[name].paragraph_format.line_spacing = 1.5
+    st[name].paragraph_format.line_spacing = 1.25
     st[name].paragraph_format.space_after = Pt(3)
 
 def kieu_moi(ten, size, italic=False, bold=False, align=WD_ALIGN_PARAGRAPH.CENTER):
@@ -73,13 +73,24 @@ kieu_moi("ChuThichHinh", 12, italic=True)
 s = kieu_moi("ChuThichBang", 12, italic=True); s.paragraph_format.keep_with_next = True
 s.paragraph_format.space_before = Pt(8); s.paragraph_format.space_after = Pt(4)
 s = kieu_moi("TieuDeKhongSo", 16, bold=True); s.paragraph_format.page_break_before = True
-s = kieu_moi("O_Bang", 11.5, align=WD_ALIGN_PARAGRAPH.LEFT)
+s = kieu_moi("O_Bang", 11, align=WD_ALIGN_PARAGRAPH.LEFT)
 s.paragraph_format.space_before = Pt(1); s.paragraph_format.space_after = Pt(1); s.paragraph_format.line_spacing = 1.1
 s = kieu_moi("Code", 10, align=WD_ALIGN_PARAGRAPH.LEFT)
 s.font.name = "Consolas"; s.element.rPr.rFonts.set(qn("w:ascii"), "Consolas"); s.element.rPr.rFonts.set(qn("w:hAnsi"), "Consolas")
 s.paragraph_format.space_after = Pt(0); s.paragraph_format.space_before = Pt(0); s.paragraph_format.line_spacing = 1.0
 
 # ---------------- Ham tien ich ----------------
+import re, json
+from docx.enum.text import WD_COLOR_INDEX
+def rich(p, text):
+    """Phan trong [[...]] la cho nhom phai tu dien: to vang de khong bo sot."""
+    rs = []
+    for k, m in enumerate(re.split(r"\[\[(.*?)\]\]", text)):
+        if m:
+            r = p.add_run(m); rs.append(r)
+            if k % 2: r.font.highlight_color = WD_COLOR_INDEX.YELLOW
+    return rs or [p.add_run("")]
+
 def them_truong(p, lenh, cho_san=""):
     r = p.add_run(); f = OxmlElement("w:fldChar"); f.set(qn("w:fldCharType"), "begin"); r._r.append(f)
     r = p.add_run(); t = OxmlElement("w:instrText"); t.set(qn("xml:space"), "preserve"); t.text = lenh; r._r.append(t)
@@ -91,8 +102,9 @@ def P(text="", bold_head=None, align=None, italic=False, size=None, space_after=
     p = doc.add_paragraph()
     if bold_head:
         p.add_run(bold_head).bold = True
-    r = p.add_run(text); r.italic = italic
-    if size: r.font.size = Pt(size)
+    for r in rich(p, text):
+        r.italic = italic
+        if size: r.font.size = Pt(size)
     if align is not None: p.alignment = align
     if indent and align is None: p.paragraph_format.first_line_indent = Cm(1)
     if space_after is not None: p.paragraph_format.space_after = Pt(space_after)
@@ -102,9 +114,9 @@ def B(items, style="List Bullet"):
     for it in items:
         p = doc.add_paragraph(style=style)
         if isinstance(it, tuple):
-            p.add_run(it[0]).bold = True; p.add_run(it[1])
+            p.add_run(it[0]).bold = True; rich(p, it[1])
         else:
-            p.add_run(it)
+            rich(p, it)
 
 def H1(t): return doc.add_heading(t, 1)
 def H2(t): return doc.add_heading(t, 2)
@@ -115,6 +127,7 @@ def to_nen(cell, mau):
     sh.set(qn("w:val"), "clear"); sh.set(qn("w:color"), "auto"); sh.set(qn("w:fill"), mau); tcPr.append(sh)
 
 def BANG(chu_thich, tieu_de, dong, rong=None):
+    _kiem(_b, "Bảng", chu_thich)
     doc.add_paragraph(chu_thich, style="ChuThichBang")
     t = doc.add_table(rows=1, cols=len(tieu_de)); t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -132,15 +145,23 @@ def BANG(chu_thich, tieu_de, dong, rong=None):
             if isinstance(v, tuple):
                 p.add_run(v[0]).bold = True
             else:
-                p.add_run(str(v))
+                rich(p, str(v))
     if rong:
         for row in t.rows:
             for i, w in enumerate(rong):
                 row.cells[i].width = Cm(w)
-    doc.add_paragraph().paragraph_format.space_after = Pt(0)
+    if len(dong) <= 9:  # bang ngan: giu tron tren mot trang
+        for row in t.rows[:-1]:
+            for c in row.cells:
+                for p in c.paragraphs: p.paragraph_format.keep_with_next = True
+    q = doc.add_paragraph(); q.paragraph_format.space_after = Pt(0); q.paragraph_format.line_spacing = 0.7
     return t
 
+_h, _b = {}, {}
+def _kiem(d, loai, ct):
+    c, n = re.match(loai + r" (\w+)\.(\d+)\.", ct).groups(); assert int(n) == d.get(c, 0) + 1, ct; d[c] = int(n)
 def HINH(file, chu_thich, rong=14.5):
+    _kiem(_h, "Hình", chu_thich)
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.keep_with_next = True; p.paragraph_format.space_after = Pt(2)
     p.paragraph_format.line_spacing = 1.0
@@ -154,649 +175,517 @@ def CODE(text):
 def ngat_trang():
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
-# ================= TRANG BIA =================
-def bia_dong(t, size=13, bold=False, space=0, upper=False):
+# ================= BIA =================
+def bia_dong(t, size=13, bold=False, space=0):
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(space); p.paragraph_format.line_spacing = 1.2
-    r = p.add_run(t.upper() if upper else t); r.bold = bold; r.font.size = Pt(size)
-    return p
-
+    r = p.add_run(t); r.bold = bold; r.font.size = Pt(size)
 bia_dong("BỘ GIÁO DỤC VÀ ĐÀO TẠO", 13, True)
 bia_dong("TRƯỜNG ĐẠI HỌC CÔNG NGHỆ TP. HỒ CHÍ MINH (HUTECH)", 13, True)
-bia_dong("KHOA CÔNG NGHỆ THÔNG TIN", 13, True, 6)
-bia_dong("———————————————", 13, False, 40)
-bia_dong("BÁO CÁO ĐỒ ÁN", 18, True, 6)
-bia_dong("HỌC PHẦN: CÔNG NGHỆ PHẦN MỀM", 15, True, 40)
+bia_dong("KHOA CÔNG NGHỆ THÔNG TIN", 13, True, 80)
+bia_dong("BÁO CÁO ĐỒ ÁN MÔN HỌC", 18, True, 6)
+bia_dong("CÔNG NGHỆ PHẦN MỀM (CMP101)", 15, True, 50)
 bia_dong("ĐỀ TÀI", 14, False, 6)
-bia_dong("PHẦN MỀM QUẢN LÝ NHÀ HÀNG", 24, True, 4)
-bia_dong("(Java Spring Boot + React, quản lý dự án theo Scrum trên Jira)", 13, False, 50)
-
+bia_dong("PHẦN MỀM QUẢN LÝ NHÀ HÀNG", 24, True, 70)
 tb = doc.add_table(rows=0, cols=2); tb.alignment = WD_TABLE_ALIGNMENT.CENTER
-for a, b in (("Giảng viên hướng dẫn:", "Nguyễn Hữu Trung"),
-             ("Nhóm thực hiện:", "Nhóm 10"),
-             ("Lương Trí Thuần", "MSSV: 2410060364 – Trưởng nhóm (PM)"),
-             ("Trương Thế Tài", "MSSV: 2410060393 – Lập trình viên (DEV)"),
-             ("Trần Vũ Luân", "MSSV: 2410060399 – Phân tích nghiệp vụ (BA)")):
-    c = tb.add_row().cells
-    c[0].text = a; c[1].text = b
-    for cc in c:
-        cc.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.LEFT
-        cc.paragraphs[0].paragraph_format.space_after = Pt(2)
-    c[0].paragraphs[0].runs[0].bold = True
-    c[0].width = Cm(6); c[1].width = Cm(9)
-for _ in range(5):
-    doc.add_paragraph().paragraph_format.space_after = Pt(0)
-bia_dong("TP. Hồ Chí Minh, tháng 12 năm 2026", 13, False)
+for a, b in (("Giảng viên hướng dẫn:", "ThS. Nguyễn Hữu Trung"), ("Nhóm thực hiện:", "Nhóm 10"),
+             ("Lương Trí Thuần", "MSSV: 2410060364"), ("Trương Thế Tài", "MSSV: 2410060393"), ("Trần Vũ Luân", "MSSV: 2410060399")):
+    c = tb.add_row().cells; c[0].text = a; c[1].text = b
+    for cc in c: cc.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.LEFT; cc.paragraphs[0].paragraph_format.space_after = Pt(2)
+    c[0].paragraphs[0].runs[0].bold = True; c[0].width = Cm(6); c[1].width = Cm(9)
+for _ in range(7): doc.add_paragraph().paragraph_format.space_after = Pt(0)
+bia_dong("TP. Hồ Chí Minh, tháng 12 năm 2026")
 
-# ================= SECTION 2: phan dau (so La Ma) =================
+# ================= PHAN DAU (so La Ma) =================
 doc.add_section(WD_SECTION.NEW_PAGE)
-
-p = doc.add_paragraph("LỜI CẢM ƠN", style="TieuDeKhongSo"); p.paragraph_format.page_break_before = False
-P("Nhóm 10 xin chân thành cảm ơn giảng viên phụ trách học phần Công nghệ phần mềm đã hướng dẫn nhóm "
-  "trong suốt quá trình thực hiện đồ án: từ cách tổ chức dự án theo Scrum, cách viết user story và tiêu chí "
-  "nghiệm thu, cho tới cách dùng Jira và GitHub để làm việc nhóm như một đội phát triển phần mềm thật.")
-P("Qua đồ án, các thành viên không chỉ viết được một phần mềm chạy được, mà còn trải qua đầy đủ vòng đời "
-  "phát triển: lập kế hoạch, phân tích yêu cầu, thiết kế, lập trình, kiểm thử, phát hành và viết tài liệu. "
-  "Những khó khăn gặp phải (cấu hình môi trường, xung đột mã nguồn, lỗi khi triển khai trên Codespaces) "
-  "cũng là những bài học thực tế mà nhóm khó có được nếu chỉ học lý thuyết.")
-P("Do thời gian và kinh nghiệm còn hạn chế, báo cáo không tránh khỏi thiếu sót. Nhóm rất mong nhận được "
-  "góp ý của thầy/cô để hoàn thiện sản phẩm và kỹ năng của mình hơn.")
-P("TP. Hồ Chí Minh, tháng 12 năm 2026", align=WD_ALIGN_PARAGRAPH.RIGHT, italic=True)
-P("Nhóm 10", align=WD_ALIGN_PARAGRAPH.RIGHT, italic=True)
-
+p = doc.add_paragraph("BẢNG PHÂN CÔNG", style="TieuDeKhongSo"); p.paragraph_format.page_break_before = False
+P("Bảng ghi việc được phân công cho từng thành viên. Khi thực hiện, phần lớn mã nguồn và tài liệu do Lương Trí Thuần làm; đánh giá về điểm này nằm ở mục 5.2.")
+BANG("Bảng 0.1. Phân công công việc", ["Thành viên", "Vai trò", "Việc được phân công"], [
+    ("Lương Trí Thuần\n2410060364", "Trưởng nhóm (PM)", "Lập backlog và sprint; lập trình backend, frontend, chatbot, VNPay; kiểm thử tự động; Docker, CI/CD; báo cáo. Có dùng AI (Claude Code), khai báo ở thư mục docs/ai trong kho mã."),
+    ("Trương Thế Tài\n2410060393", "Lập trình viên (DEV)", "Thiết kế lại giao diện nền tối, biểu đồ doanh thu, trang Tổng quan (KAN-46)."),
+    ("Trần Vũ Luân\n2410060399", "Phân tích nghiệp vụ (BA)", "Khảo sát yêu cầu, làm tài liệu."),
+], [3.8, 4.2, 7.7])
 doc.add_paragraph("MỤC LỤC", style="TieuDeKhongSo")
-them_truong(doc.add_paragraph(), 'TOC \\o "1-3" \\h \\z \\u', "Mục lục sẽ được cập nhật khi mở bằng Word.")
-
+them_truong(doc.add_paragraph(), 'TOC \\o "1-3" \\h \\z \\u', "Mục lục")
 doc.add_paragraph("DANH MỤC HÌNH", style="TieuDeKhongSo")
-them_truong(doc.add_paragraph(), 'TOC \\h \\z \\t "ChuThichHinh,1"', "Danh mục hình.")
+them_truong(doc.add_paragraph(), 'TOC \\h \\z \\t "ChuThichHinh,1"', "Danh mục hình")
 doc.add_paragraph("DANH MỤC BẢNG", style="TieuDeKhongSo")
-them_truong(doc.add_paragraph(), 'TOC \\h \\z \\t "ChuThichBang,1"', "Danh mục bảng.")
-
+them_truong(doc.add_paragraph(), 'TOC \\h \\z \\t "ChuThichBang,1"', "Danh mục bảng")
 doc.add_paragraph("DANH MỤC TỪ VIẾT TẮT", style="TieuDeKhongSo")
-BANG("Bảng 0.1. Các từ viết tắt dùng trong báo cáo", ["Viết tắt", "Ý nghĩa"], [
-    ("API", "Application Programming Interface – giao diện lập trình ứng dụng"),
-    ("BA", "Business Analyst – người phân tích nghiệp vụ"),
-    ("CSDL", "Cơ sở dữ liệu"),
-    ("CRUD", "Create, Read, Update, Delete – thêm, xem, sửa, xóa"),
-    ("DEV", "Developer – lập trình viên"),
-    ("ERD", "Entity Relationship Diagram – sơ đồ thực thể liên kết"),
-    ("HĐ", "Hóa đơn"),
-    ("IPN", "Instant Payment Notification – thông báo kết quả thanh toán từ VNPay về máy chủ"),
-    ("JPA", "Java Persistence API"),
-    ("PM", "Project Manager – quản lý dự án"),
-    ("PR", "Pull Request – yêu cầu gộp mã nguồn trên GitHub"),
-    ("REST", "Representational State Transfer – kiểu thiết kế API qua HTTP"),
-    ("SP", "Story Point – điểm ước lượng độ lớn công việc"),
-    ("UAT", "User Acceptance Test – kiểm thử chấp nhận của người dùng"),
-    ("UI", "User Interface – giao diện người dùng"),
-    ("VAT", "Thuế giá trị gia tăng"),
-], [3, 12.5])
+BANG("Bảng 0.2. Các từ viết tắt", ["Viết tắt", "Ý nghĩa"], [
+    ("API", "Giao diện lập trình ứng dụng"), ("CI/CD", "Tích hợp liên tục / phát hành liên tục"), ("CSDL", "Cơ sở dữ liệu"),
+    ("CT, QĐ", "Mã công thức tính, mã quy định ràng buộc"), ("DFD", "Data Flow Diagram – sơ đồ luồng dữ liệu"), ("ERD", "Entity Relationship Diagram – sơ đồ thực thể liên kết"),
+    ("HĐ", "Hóa đơn"), ("IPN", "Thông báo kết quả thanh toán VNPay gửi về máy chủ"), ("MH, XL", "Mã màn hình, mã xử lý"),
+    ("NFR", "Non-functional Requirement – yêu cầu phi chức năng"), ("p95", "Mức thời gian mà 95% yêu cầu không vượt quá"), ("PR", "Pull Request – yêu cầu gộp mã nguồn"),
+    ("REQ", "Mã yêu cầu chức năng"), ("SL", "Số lượng"), ("TC", "Test case – ca kiểm thử"), ("VAT", "Thuế giá trị gia tăng")], [3, 12.5])
 
-# ================= SECTION 3: noi dung (so A Rap) =================
 doc.add_section(WD_SECTION.NEW_PAGE)
+# ================= CHUONG 1 =================
+h = H1("CHƯƠNG 1. HIỆN TRẠNG VÀ YÊU CẦU"); h.paragraph_format.page_break_before = False
+H2("1.1. Hiện trạng")
+H3("1.1.1. Thế giới thực liên quan")
+P("Đề tài phục vụ một nhà hàng vừa và nhỏ, một chi nhánh, khách ăn tại chỗ, khoảng 10–20 bàn chia theo khu vực. Nhóm mô tả theo một nhà hàng giả định có 12 bàn ở ba khu vực: Tầng trệt, Sân vườn và Phòng VIP. Mọi số liệu trong báo cáo là dữ liệu giả lập.")
+BANG("Bảng 1.1. Những người tham gia", ["Người tham gia", "Công việc", "Nhu cầu chính"], [
+    ("Khách", "Gọi món, ăn, trả tiền", "Món ra đúng, tính tiền đúng và nhanh"),
+    ("Phục vụ", "Xếp bàn, ghi món, chuyển phiếu cho bếp", "Biết bàn nào trống, không phải chạy vào bếp hỏi món"),
+    ("Bếp", "Nhận phiếu, chế biến, báo món xong", "Biết món nào gọi trước, đọc rõ ghi chú"),
+    ("Thu ngân", "Cộng tiền, thu tiền, đưa hóa đơn", "Không cộng nhầm, không thu thiếu món"),
+    ("Quản lý", "Quản lý bàn, thực đơn, nhân viên; xem doanh thu", "Có số liệu trong ngày, không phải cộng sổ")], [2.8, 6, 6.7])
+H3("1.1.2. Quy trình công việc")
+P("Khi chưa có phần mềm, nhà hàng làm việc bằng giấy theo sáu bước dưới đây.")
+BANG("Bảng 1.2. Quy trình phục vụ bằng giấy", ["Bước", "Người làm", "Việc đang làm", "Chỗ mất thời gian hoặc hay sai"], [
+    ("1", "Phục vụ", "Nhìn quanh tìm bàn trống, mời khách ngồi", "Khu vực xa quầy phải đi tới nơi mới biết"),
+    ("2", "Phục vụ", "Ghi món vào phiếu hai liên (MB1)", "Chữ khó đọc, thiếu ghi chú, ghi món đã hết"),
+    ("3", "Phục vụ", "Mang một liên vào bếp, một liên ra quầy", "Thất lạc phiếu, hai liên không khớp khi gọi thêm"),
+    ("4", "Bếp", "Xếp phiếu và nấu theo thứ tự", "Phiếu lẫn nhau, món gọi trước ra sau"),
+    ("5", "Thu ngân", "Gom phiếu, tra giá, cộng tiền, viết hóa đơn (MB2)", "Tra sai giá, sót món, tính nhầm giảm giá và VAT"),
+    ("6", "Quản lý", "Cộng hóa đơn vào sổ doanh thu cuối ngày (MB3)", "Chỉ có số liệu sau giờ đóng cửa, khó biết món bán chạy")], [1.2, 2.1, 6, 6.2])
+H3("1.1.3. Mẫu biểu")
+P("Ba mẫu biểu giấy được dùng trong quy trình trên. Hình 1.1 là bản nhóm vẽ lại để minh họa, không phải bản chụp của một nhà hàng cụ thể.")
+HINH("mau_bieu.png", "Hình 1.1. Mẫu biểu giấy: phiếu gọi món, hóa đơn bán lẻ, sổ doanh thu ngày", 15.5)
+H3("1.1.4. Quy định ràng buộc")
+BANG("Bảng 1.3. Các quy định ràng buộc", ["Mã", "Loại", "Nội dung"], [
+    ("QĐ1", "Ràng buộc", "Mỗi nhân viên có một tài khoản và một vai trò; chỉ dùng được chức năng của vai trò đó. Tài khoản bị khóa thì mất quyền ngay."),
+    ("QĐ2", "Ràng buộc", "Mỗi bàn chỉ có tối đa một hóa đơn đang phục vụ. Không mở bàn đang có khách."),
+    ("QĐ3", "Ràng buộc", "Chỉ hủy mở bàn khi chưa gọi món nào."),
+    ("QĐ4", "Ràng buộc", "Chỉ gọi món đang bán, mỗi lần từ 1 đến 50 phần. Giá món được chốt lúc gọi."),
+    ("QĐ5", "Ràng buộc", "Chỉ xóa món khi bếp chưa bắt đầu làm."),
+    ("QĐ6", "Ràng buộc", "Trạng thái món chỉ đi một chiều: Chờ làm, Đang làm, Đã xong."),
+    ("QĐ7", "Ràng buộc", "Giảm giá là số nguyên từ 0% đến 50%."),
+    ("QĐ8", "Ràng buộc", "Chỉ thanh toán khi hóa đơn có món và bếp đã làm xong tất cả. Thanh toán xong bàn trở về trống."),
+    ("QĐ9", "Ràng buộc", "Không xóa bàn đang có khách, không xóa khu vực còn bàn. Tên khu vực, tên bàn trong khu vực và tên món không trùng."),
+    ("QĐ10", "Ràng buộc", "Món đã từng được gọi thì chỉ ngừng bán, không xóa hẳn."),
+    ("QĐ11", "Ràng buộc", "Quản lý không tự khóa và không tự đổi vai trò của chính mình."),
+    ("QĐ12", "Ràng buộc", "Kết quả VNPay chỉ được ghi nhận khi đúng chữ ký, đúng số tiền và chưa ghi nhận trước đó.")], [1.4, 2.3, 11.8])
+H3("1.1.5. Quy định công thức tính")
+BANG("Bảng 1.4. Các công thức tính", ["Mã", "Loại", "Nội dung"], [
+    ("CT1", "Công thức tính", "Thành tiền của món = số lượng × đơn giá lúc gọi"),
+    ("CT2", "Công thức tính", "Tạm tính = tổng thành tiền các món trong hóa đơn"),
+    ("CT3", "Công thức tính", "Tiền giảm = tạm tính × % giảm giá / 100, làm tròn đến đồng"),
+    ("CT4", "Công thức tính", "Tiền VAT = (tạm tính − tiền giảm) × 8 / 100, làm tròn đến đồng"),
+    ("CT5", "Công thức tính", "Tổng cộng = tạm tính − tiền giảm + tiền VAT"),
+    ("CT6", "Công thức tính", "Doanh thu ngày = tổng cộng của các hóa đơn đã thanh toán có giờ ra trong ngày"),
+    ("CT7", "Công thức tính", "Trung bình mỗi hóa đơn = tổng doanh thu / số hóa đơn đã thanh toán")], [1.4, 2.9, 11.2])
+P("Ví dụ: 2 phở bò giá 55.000 đ và 1 bò lúc lắc giá 120.000 đ, giảm 10%. Tạm tính 230.000 đ, tiền giảm 23.000 đ, VAT 16.560 đ, tổng cộng 223.560 đ. Ví dụ này được dùng lại ở các test case và ảnh minh họa phía sau.")
 
-# ---------------- CHUONG 1 ----------------
-h = H1("CHƯƠNG 1. TỔNG QUAN ĐỀ TÀI"); h.paragraph_format.page_break_before = False
-H2("1.1. Lý do chọn đề tài")
-P("Một nhà hàng vừa và nhỏ thường vận hành bằng giấy ghi món, phiếu bếp viết tay và máy tính cầm tay ở quầy "
-  "thu ngân. Cách làm này gây ra những vấn đề quen thuộc: phục vụ ghi sai hoặc thất lạc phiếu, bếp không biết "
-  "món nào gọi trước, thu ngân cộng tiền nhầm, chủ nhà hàng không biết hôm nay bán được bao nhiêu và món nào "
-  "bán chạy nếu không ngồi cộng sổ cuối ngày.")
-P("Nhóm chọn đề tài “Phần mềm quản lý nhà hàng” vì đây là bài toán có nghiệp vụ rõ ràng, nhiều vai trò người "
-  "dùng (phục vụ, bếp, thu ngân, quản lý) và có luồng dữ liệu xuyên suốt từ lúc khách vào bàn tới lúc thanh "
-  "toán. Bài toán đủ lớn để chia thành nhiều user story và nhiều sprint, phù hợp để áp dụng quy trình Scrum "
-  "theo yêu cầu của học phần Công nghệ phần mềm, nhưng vẫn vừa sức một nhóm ba người trong một học kỳ.")
+H2("1.2. Yêu cầu")
+H3("1.2.1. Danh sách công việc được hỗ trợ trên máy tính")
+BANG("Bảng 1.5. Danh sách yêu cầu chức năng", ["Stt", "Mã", "Công việc", "Người dùng", "Quy định liên quan", "Mức ưu tiên"], [
+    ("1", "REQ-01", "Đăng nhập, đăng xuất, dùng chức năng theo vai trò", "Mọi nhân viên", "QĐ1", "Bắt buộc"),
+    ("2", "REQ-02", "Xem sơ đồ bàn, mở bàn, hủy mở bàn", "Phục vụ, Thu ngân, Quản lý", "QĐ2, QĐ3", "Bắt buộc"),
+    ("3", "REQ-03", "Gọi món kèm ghi chú, xóa món chưa làm", "Phục vụ, Thu ngân, Quản lý", "QĐ4, QĐ5, CT1, CT2", "Bắt buộc"),
+    ("4", "REQ-04", "Xem món chờ và cập nhật trạng thái món", "Bếp, Quản lý", "QĐ6", "Bắt buộc"),
+    ("5", "REQ-05", "Tính tiền, thanh toán tại quầy, in hóa đơn", "Thu ngân, Quản lý", "QĐ7, QĐ8, CT1–CT5", "Bắt buộc"),
+    ("6", "REQ-06", "Báo cáo doanh thu theo ngày, món bán chạy", "Quản lý", "CT6, CT7", "Bắt buộc"),
+    ("7", "REQ-07", "Quản lý khu vực và bàn", "Quản lý", "QĐ9", "Nên có"),
+    ("8", "REQ-08", "Quản lý thực đơn", "Quản lý", "QĐ4, QĐ9, QĐ10", "Nên có"),
+    ("9", "REQ-09", "Quản lý tài khoản nhân viên", "Quản lý", "QĐ1, QĐ11", "Nên có"),
+    ("10", "REQ-10", "Thanh toán trực tuyến qua VNPay (môi trường thử)", "Thu ngân, Quản lý", "QĐ8, QĐ12, CT5", "Nên có"),
+    ("11", "REQ-11", "Hỏi chatbot về giá món, bàn trống, bếp, doanh thu", "Mọi nhân viên", "QĐ1", "Có thể có")], [1, 1.9, 5.1, 2.9, 2.7, 1.9])
+P("Ngoài phạm vi: đặt bàn trước, giao hàng, quản lý kho, chấm công, tích điểm và nhiều chi nhánh.")
+H3("1.2.2. Yêu cầu phi chức năng")
+BANG("Bảng 1.6. Yêu cầu phi chức năng", ["Mã", "Nhóm", "Yêu cầu đo được", "Cách đo"], [
+    ("NFR-01", "Hiệu năng", "95% yêu cầu xem sơ đồ bàn và gọi món phản hồi trong 500 ms khi 10 người dùng đồng thời", "Script gọi API, mỗi người 40 vòng"),
+    ("NFR-02", "Bảo mật", "Phiên hết hạn sau 8 giờ không dùng; khóa tài khoản thì 0 yêu cầu của phiên cũ được chấp nhận", "TC-NV-02, kiểm thử đơn vị"),
+    ("NFR-03", "Toàn vẹn", "Sai lệch tiền 0 đồng so với CT1–CT5; một giao dịch VNPay ghi nhận đúng 1 lần dù thông báo gửi lặp", "Test khóa hành vi, kiểm thử VNPay"),
+    ("NFR-04", "Kịp thời", "Món mới hiện ở màn hình bếp trong tối đa 5 giây, không phải tải lại trang", "Chu kỳ làm mới trong mã nguồn, thử trên giao diện"),
+    ("NFR-05", "Triển khai", "Dựng cả hệ thống trên máy khác bằng 1 lệnh, trong tối đa 5 phút", "Công việc Docker trong pipeline"),
+    ("NFR-06", "Bảo trì", "Test phát hiện ít nhất 90% đột biến trong phần tính tiền", "Công cụ PIT")], [2, 2, 7.3, 4.2])
+H3("1.2.3. User story")
+P("Backlog trên Jira (project KAN) có 6 epic. Các story chính được liệt kê ở Bảng 1.7.")
+BANG("Bảng 1.7. Epic và các story", ["Epic", "Tên", "Story"], [
+    ("KAN-4", "Xác thực và phân quyền", "KAN-11 Đăng nhập theo vai trò"),
+    ("KAN-5", "Quản lý danh mục", "KAN-12 Danh sách món; KAN-13 Bàn và khu vực; KAN-18 Thực đơn; KAN-19 Nhân viên"),
+    ("KAN-6", "Gọi món và bếp", "KAN-14 Sơ đồ bàn, gọi món; KAN-15 Màn hình bếp"),
+    ("KAN-7", "Thanh toán và báo cáo", "KAN-16 Thanh toán; KAN-17 Báo cáo doanh thu"),
+    ("KAN-20", "Chatbot và thanh toán trực tuyến", "KAN-21, KAN-24 Chatbot; KAN-22 VNPay"),
+    ("KAN-28", "Triển khai, giao diện, tài liệu", "KAN-23 Codespaces; KAN-25 MySQL; KAN-26, KAN-46 Giao diện; KAN-27 README")], [2, 4.4, 9.1])
+P("Năm story quan trọng nhất và tiêu chí chấp nhận:")
+BANG("Bảng 1.8. Năm user story quan trọng nhất", ["Mã", "User story", "Tiêu chí chấp nhận"], [
+    ("KAN-11\nREQ-01", "Là nhân viên, tôi muốn đăng nhập bằng tài khoản riêng để chỉ thấy việc của mình.", "1. Đúng tài khoản thì vào được, menu theo vai trò.\n2. Sai mật khẩu thì báo lỗi, không cấp phiên.\n3. Gọi chức năng khác vai trò thì bị từ chối (403)."),
+    ("KAN-14\nREQ-02, 03", "Là phục vụ, tôi muốn mở bàn và gọi món trên sơ đồ bàn để không phải viết phiếu giấy.", "1. Bàn trống và bàn có khách khác màu.\n2. Bàn đang có khách không mở lại được.\n3. Món ngừng bán hoặc số lượng ngoài 1–50 bị từ chối.\n4. Tạm tính cập nhật ngay sau khi gọi."),
+    ("KAN-15\nREQ-04", "Là bếp, tôi muốn thấy món theo thứ tự gọi để làm đúng thứ tự.", "1. Món gọi trước đứng trước, có tên bàn và ghi chú.\n2. Món mới hiện trong 5 giây.\n3. Không chuyển ngược trạng thái.\n4. Món chờ từ 15 phút được cảnh báo."),
+    ("KAN-16\nREQ-05", "Là thu ngân, tôi muốn hệ thống tự tính tiền để không cộng nhầm.", "1. Tính đúng CT1–CT5.\n2. Giảm giá trên 50% bị từ chối.\n3. Bếp chưa xong thì không thanh toán được.\n4. Thanh toán xong bàn về trống, in được hóa đơn."),
+    ("KAN-17\nREQ-06", "Là quản lý, tôi muốn xem doanh thu theo ngày để biết tình hình kinh doanh.", "1. Chọn được khoảng ngày, tối đa 366 ngày.\n2. Chỉ tính hóa đơn đã thanh toán.\n3. Ngày không bán vẫn hiện 0 đồng.\n4. Hiện 5 món bán chạy nhất.")], [2.1, 5.2, 8.2])
 
-H2("1.2. Mục tiêu")
-P("Mục tiêu sản phẩm: xây dựng một ứng dụng web giúp nhà hàng số hóa toàn bộ quy trình phục vụ tại chỗ:")
-B(["Phục vụ xem sơ đồ bàn theo khu vực, mở bàn và gọi món ngay trên máy tính hoặc máy tính bảng.",
-   "Bếp nhận danh sách món cần làm theo đúng thứ tự gọi, cập nhật trạng thái và được cảnh báo khi món chờ quá lâu.",
-   "Thu ngân tính tiền tự động (giảm giá, VAT 8%), chọn hình thức thanh toán, in hóa đơn, thanh toán trực tuyến qua VNPay.",
-   "Quản lý xem báo cáo doanh thu theo ngày, món bán chạy, và quản trị bàn, thực đơn, nhân viên.",
-   "Có chatbot hỗ trợ nhân viên tra cứu nhanh: giá món, bàn trống, món đang chờ bếp, doanh thu."])
-P("Mục tiêu học tập: áp dụng quy trình Scrum vào một dự án thật – lập product backlog, chia sprint, ước lượng "
-  "bằng story point, quản lý công việc trên Jira, quản lý mã nguồn bằng Git/GitHub theo mô hình nhánh "
-  "feature – develop – main, có review qua Pull Request, viết kiểm thử tự động và tài liệu hướng dẫn.")
+H2("1.3. Cách làm việc của nhóm")
+H3("1.3.1. Mô hình vòng đời")
+BANG("Bảng 1.9. So sánh thác nước và Scrum cho đề tài", ["Tiêu chí", "Thác nước", "Scrum", "Với đề tài này"], [
+    ("Yêu cầu", "Chốt hết từ đầu", "Thay đổi được sau mỗi sprint", "Yêu cầu có đổi: chatbot và VNPay được bổ sung ở sprint 2, giao diện làm lại hai lần"),
+    ("Sản phẩm chạy được", "Cuối dự án", "Sau mỗi sprint", "Cần thử sớm luồng gọi món – bếp – thanh toán"),
+    ("Phát hiện lỗi", "Giai đoạn kiểm thử", "Trong từng story", "Lỗi tiền phải thấy sớm"),
+    ("Tài liệu", "Đầy đủ theo giai đoạn", "Vừa đủ, viết dần", "Dễ bị dồn về cuối, thực tế nhóm đã gặp")], [2.8, 3.2, 3.6, 5.9])
+P("Mô hình thác nước phù hợp khi yêu cầu ổn định và được hiểu rõ từ đầu [1]. Đề tài không thỏa điều kiện đó nên nhóm chọn Scrum [2]. Nhóm rút gọn cho quy mô nhỏ: giữ backlog, sprint, story point và bảng công việc; không họp hằng ngày.")
+H3("1.3.2. Phân công và kế hoạch")
+P("Vai trò và phần việc của từng người nằm ở Bảng 0.1 đầu báo cáo. Kế hoạch gồm ba sprint:")
+BANG("Bảng 1.10. Kế hoạch các sprint", ["Sprint", "Thời gian", "Mục tiêu", "Kết quả"], [
+    ("1", "19/11 – 09/12/2026", "Chức năng lõi: đăng nhập, bàn, gọi món, bếp, thanh toán, báo cáo", "12 việc, 55 điểm, hoàn thành"),
+    ("2", "10/12 – 17/12/2026", "Quản lý danh mục, chatbot, VNPay, MySQL, Codespaces, giao diện", "12 việc, 47 điểm, hoàn thành"),
+    ("3", "18/12 – 31/12/2026", "Kiểm thử, Docker, CI/CD, báo cáo, demo", "Đang thực hiện")], [1.4, 3.4, 7, 3.7])
+P("Jira: https://fpt-team-ifw3lraj.atlassian.net (project KAN).")
+P("GitHub: https://github.com/ThuanTOM/nhom10-quan-ly-nha-hang.")
+HINH("12_jira_timeline.jpg", "Hình 1.2. Các epic và sprint trên Jira", 14)
 
-H2("1.3. Phạm vi")
-P("Trong phạm vi đồ án, phần mềm phục vụ một nhà hàng (một chi nhánh), khách ăn tại chỗ. Các chức năng "
-  "giao hàng, đặt bàn trực tuyến, quản lý kho nguyên liệu, chấm công và tích điểm khách hàng nằm ngoài phạm "
-  "vi và được ghi nhận ở phần hướng phát triển.")
-BANG("Bảng 1.1. Phạm vi chức năng của đề tài", ["Trong phạm vi", "Ngoài phạm vi"], [
-    ("Đăng nhập, phân quyền theo 4 vai trò", "Đặt bàn trực tuyến cho khách"),
-    ("Sơ đồ bàn, mở bàn, gọi món, ghi chú món", "Giao hàng, ứng dụng di động cho khách"),
-    ("Màn hình bếp, trạng thái món", "Quản lý kho, định lượng nguyên liệu"),
-    ("Thanh toán: giảm giá, VAT, 4 hình thức, VNPay sandbox", "Cổng VNPay thật (môi trường production)"),
-    ("Báo cáo doanh thu, món bán chạy", "Báo cáo lãi lỗ, chi phí"),
-    ("Quản lý khu vực, bàn, thực đơn, nhân viên", "Chấm công, tính lương"),
-    ("Chatbot hỗ trợ nhân viên", "Chăm sóc khách hàng, tích điểm"),
-], [7.75, 7.75])
+# ================= CHUONG 2 =================
+H1("CHƯƠNG 2. MÔ HÌNH HÓA YÊU CẦU")
+H2("2.1. Mô hình luồng dữ liệu theo từng yêu cầu")
+P("Mục này vẽ DFD cho sáu yêu cầu bắt buộc. Hình chữ nhật là tác nhân, hình tròn là tiến trình, hai gạch ngang là kho dữ liệu.")
+def DFD(n, ma, ten, anh, dong, buoc, th):
+    H3(f"2.1.{n}. {ma}: {ten}")
+    HINH(anh, f"Hình 2.{n}. DFD của {ma} {ten}", 11.5)
+    BANG(f"Bảng 2.{n}. Mô tả luồng dữ liệu của {ma}", ["Ký hiệu", "Từ", "Đến", "Dữ liệu"], dong, [1.7, 3.6, 3.6, 6.6])
+    P(buoc, bold_head="Các bước xử lý: ", indent=False)
+DFD(1, "REQ-01", "Đăng nhập", "dfd_req01.png", [("D1", "Nhân viên", "Đăng nhập", "Tên đăng nhập, mật khẩu"), ("D2", "NhanVien", "Đăng nhập", "Mật khẩu đã băm, vai trò, còn hoạt động"), ("D3", "Đăng nhập", "PhienDangNhap", "Mã phiên, vai trò, giờ hết hạn"), ("D4", "Đăng nhập", "Nhân viên", "Mã phiên và vai trò, hoặc lý do từ chối")],
+    "(1) tìm tài khoản theo tên; (2) so khớp mật khẩu với bản băm; (3) kiểm tra tài khoản còn hoạt động; (4) tạo phiên và trả kết quả.", "")
+DFD(2, "REQ-02", "Xem sơ đồ, mở bàn", "dfd_req02.png", [("D1", "Phục vụ", "Mở bàn", "Mã bàn"), ("D2", "Ban", "Mở bàn", "Tên bàn, khu vực, số ghế, trạng thái"), ("D3", "Mở bàn", "Ban", "Trạng thái Có khách (hoặc Trống khi hủy)"), ("D4", "HoaDon", "Mở bàn", "Hóa đơn đang phục vụ, tạm tính"), ("D5", "Mở bàn", "HoaDon", "Hóa đơn mới: bàn, người mở, giờ vào"), ("D6", "Mở bàn", "Phục vụ", "Sơ đồ bàn, hóa đơn mới hoặc lý do từ chối")],
+    "(1) ghép bàn với hóa đơn đang phục vụ để hiện sơ đồ; (2) khi mở bàn, kiểm tra bàn trống theo QĐ2; (3) tạo hóa đơn; (4) đổi trạng thái bàn.", "")
+DFD(3, "REQ-03", "Gọi món", "dfd_req03.png", [("D1", "Phục vụ", "Gọi món", "Mã hóa đơn, mã món, số lượng, ghi chú"), ("D2", "HoaDon", "Gọi món", "Trạng thái hóa đơn"), ("D3", "MonAn", "Gọi món", "Tên món, đơn giá, còn bán"), ("D4", "Gọi món", "ChiTietHoaDon", "Món, giá đã chốt, số lượng, trạng thái Chờ làm"), ("D5", "Gọi món", "Phục vụ", "Hóa đơn và tạm tính mới, hoặc lý do từ chối")],
+    "(1) kiểm tra hóa đơn đang phục vụ; (2) kiểm tra số lượng và món còn bán theo QĐ4; (3) chép tên và giá vào chi tiết; (4) tính lại tạm tính theo CT1, CT2.", "")
+DFD(4, "REQ-04", "Xử lý món tại bếp", "dfd_req04.png", [("D1", "Bếp", "Xử lý món", "Mã chi tiết, trạng thái mới"), ("D2", "HoaDon", "Xử lý món", "Hóa đơn đang phục vụ, tên bàn"), ("D3", "ChiTietHoaDon", "Xử lý món", "Món chưa xong, ghi chú, giờ gọi"), ("D4", "Xử lý món", "ChiTietHoaDon", "Trạng thái mới"), ("D5", "Xử lý món", "Bếp", "Danh sách món theo giờ gọi, hoặc lý do từ chối")],
+    "(1) lấy món chưa xong của các hóa đơn đang phục vụ, xếp theo giờ gọi; (2) khi bếp bấm nút, kiểm tra chiều chuyển theo QĐ6; (3) ghi trạng thái mới.", "")
+DFD(5, "REQ-05", "Thanh toán", "dfd_req05.png", [("D1", "Thu ngân", "Thanh toán", "Mã hóa đơn, % giảm giá, hình thức"), ("D2", "ChiTietHoaDon", "Thanh toán", "Số lượng, đơn giá, trạng thái bếp"), ("D3", "HoaDon", "Thanh toán", "Trạng thái hóa đơn"), ("D4", "Thanh toán", "HoaDon", "Các khoản tiền, hình thức, thu ngân, giờ ra"), ("D5", "Thanh toán", "Ban", "Trạng thái Trống"), ("D6", "Thanh toán", "Thu ngân", "Bảng tính, hóa đơn để in, hoặc lý do từ chối")],
+    "(1) kiểm tra hóa đơn và bếp theo QĐ8; (2) kiểm tra giảm giá theo QĐ7; (3) tính tiền theo CT1–CT5; (4) ghi hóa đơn và trả bàn.", "")
+DFD(6, "REQ-06", "Báo cáo doanh thu", "dfd_req06.png", [("D1", "Quản lý", "Báo cáo", "Từ ngày, đến ngày"), ("D2", "HoaDon", "Báo cáo", "Hóa đơn đã thanh toán: giờ ra, tổng tiền"), ("D3", "ChiTietHoaDon", "Báo cáo", "Tên món, số lượng, thành tiền"), ("D4", "Báo cáo", "Quản lý", "Tổng, số hóa đơn, trung bình, theo ngày, món bán chạy")],
+    "(1) kiểm tra khoảng ngày; (2) lấy hóa đơn đã thanh toán; (3) cộng theo ngày bằng CT6, CT7; (4) gộp theo món, lấy 5 món có số lượng cao nhất.", "")
+H2("2.2. Mô hình luồng dữ liệu chung cho toàn hệ thống")
+HINH("dfd_muc0.png", "Hình 2.7. DFD mức 0", 11.5)
+HINH("dfd_muc1.png", "Hình 2.8. DFD mức 1", 15.5)
+P("Tên kho dữ liệu trùng với mục 2.1. Kho Ban được vẽ hai lần để tránh đường cắt nhau. Tiến trình 7 gộp REQ-07, REQ-08, REQ-09; tiến trình 8 là REQ-10. Chatbot (REQ-11) chỉ đọc các kho Ban, MonAn, HoaDon, ChiTietHoaDon và không ghi dữ liệu nên không vẽ để hình dễ đọc.")
+H2("2.3. Mô hình UML")
+H3("2.3.1. Biểu đồ use case")
+HINH("sd_use_case.png", "Hình 2.9. Biểu đồ use case tổng quát", 14)
+BANG("Bảng 2.7. Mô tả các use case chính", ["Use case", "Tác nhân", "Luồng chính", "Ngoại lệ"], [
+    ("Đăng nhập", "Nhân viên", "Nhập tài khoản, hệ thống kiểm tra, hiện menu theo vai trò", "Sai mật khẩu; tài khoản bị khóa"),
+    ("Mở bàn", "Phục vụ", "Chọn bàn trống, bấm Mở bàn, hệ thống tạo hóa đơn", "Bàn đang có khách"),
+    ("Gọi món", "Phục vụ", "Chọn món, số lượng, ghi chú, bấm Gọi món; món chuyển xuống bếp", "Món ngừng bán; số lượng ngoài 1–50; hóa đơn đã đóng"),
+    ("Cập nhật trạng thái món", "Bếp", "Xem món theo giờ gọi, bấm Bắt đầu làm, rồi Xong", "Chuyển ngược trạng thái; hóa đơn đã đóng"),
+    ("Thanh toán hóa đơn", "Thu ngân", "Nhập giảm giá, chọn hình thức, xác nhận, in hóa đơn", "Bếp chưa xong; giảm giá trên 50%"),
+    ("Báo cáo doanh thu", "Quản lý", "Chọn khoảng ngày, xem tổng, biểu đồ, món bán chạy", "Từ ngày sau đến ngày; quá 366 ngày")], [3, 2.1, 6.2, 4.2])
+P("Quản lý cũng làm được việc của Phục vụ, Bếp và Thu ngân. Biểu đồ chỉ nối Quản lý với các use case riêng để giảm đường nối.")
+H3("2.3.2. Biểu đồ hoạt động")
+HINH("hd_goi_mon.png", "Hình 2.10. Biểu đồ hoạt động: mở bàn, gọi món và chế biến", 14.5)
+HINH("hd_thanh_toan.png", "Hình 2.11. Biểu đồ hoạt động: thanh toán", 14.5)
+H3("2.3.3. Biểu đồ tuần tự")
+P("Kịch bản quan trọng nhất là một lượt phục vụ trọn vẹn, từ mở bàn đến thanh toán, vì đi qua bốn vai trò và hầu hết quy định.")
+HINH("sd_tuan_tu.png", "Hình 2.12. Biểu đồ tuần tự: một lượt phục vụ", 14.5)
+H3("2.3.4. Biểu đồ lớp mức phân tích")
+HINH("sd_lop.png", "Hình 2.13. Biểu đồ lớp mức phân tích", 15)
+P("Hóa đơn là lớp trung tâm, đại diện cho một lượt phục vụ. Chi tiết hóa đơn là thành phần của hóa đơn: hóa đơn mất thì chi tiết mất theo.")
+H2("2.4. Bảng truy vết")
+BANG("Bảng 2.8. Truy vết yêu cầu", ["Yêu cầu", "DFD", "Use case", "Tác nhân"], [
+    ("REQ-01", "Hình 2.1", "Đăng nhập / Đăng xuất", "Nhân viên"), ("REQ-02", "Hình 2.2", "Xem sơ đồ bàn; Mở bàn; Hủy bàn", "Phục vụ"),
+    ("REQ-03", "Hình 2.3", "Gọi món, ghi chú; Xóa món chưa làm", "Phục vụ"), ("REQ-04", "Hình 2.4", "Xem món chờ, cập nhật trạng thái món", "Bếp"),
+    ("REQ-05", "Hình 2.5", "Thanh toán hóa đơn; In hóa đơn", "Thu ngân"), ("REQ-06", "Hình 2.6", "Báo cáo doanh thu, món bán chạy", "Quản lý"),
+    ("REQ-07", "Hình 2.8, tiến trình 7", "Quản lý khu vực, bàn", "Quản lý"), ("REQ-08", "Hình 2.8, tiến trình 7", "Quản lý thực đơn", "Quản lý"),
+    ("REQ-09", "Hình 2.8, tiến trình 7", "Quản lý nhân viên, vai trò", "Quản lý"), ("REQ-10", "Hình 2.8, tiến trình 8", "Thanh toán qua VNPay", "Thu ngân, VNPay"),
+    ("REQ-11", "Mục 2.2 (chỉ đọc)", "Hỏi chatbot hỗ trợ", "Nhân viên")], [2, 4.2, 6.3, 3])
+# ================= CHUONG 3 =================
+H1("CHƯƠNG 3. THIẾT KẾ PHẦN MỀM")
+H2("3.1. Thiết kế kiến trúc")
+H3("3.1.1. Sơ đồ kiến trúc")
+P("Hình 3.1 vẽ theo mô hình C4 mức container [3]. Hệ thống có ba container và một hệ thống ngoài.")
+HINH("sd_c4.png", "Hình 3.1. Sơ đồ C4 mức container", 13)
+BANG("Bảng 3.1. Vai trò từng phần", ["Thành phần", "Vai trò"], [
+    ("Ứng dụng web (React)", "Hiện màn hình theo vai trò, kiểm tra dữ liệu nhập cơ bản, gọi API. Không chứa quy tắc tính tiền."),
+    ("Máy chủ API (Spring Boot [4])", "Chia ba tầng. Controller nhận yêu cầu; Service giữ quy tắc nghiệp vụ; Repository truy cập dữ liệu. AuthInterceptor kiểm tra phiên và vai trò trước khi vào Controller."),
+    ("Cơ sở dữ liệu", "Lưu 7 bảng. MySQL khi dùng thật, H2 trong bộ nhớ khi chạy thử và kiểm thử."),
+    ("VNPay sandbox", "Nhận tiền thử, gửi kết quả có chữ ký về máy chủ API.")], [4.3, 11.2])
+H3("3.1.2. Thuộc tính chất lượng")
+BANG("Bảng 3.2. Ba kịch bản chất lượng", ["Phần", "Hiệu năng (NFR-01)", "Bảo mật (NFR-02)", "Toàn vẹn (NFR-03)"], [
+    ("Nguồn", "10 nhân viên dùng cùng lúc", "Nhân viên vừa bị khóa tài khoản", "VNPay gửi lặp thông báo"),
+    ("Kích thích", "Xem sơ đồ bàn, gọi món liên tục", "Dùng tiếp phiên đang mở", "Gửi hai lần cùng một kết quả"),
+    ("Môi trường", "Giờ đông khách", "Đang làm việc", "Sau khi khách đã trả tiền"),
+    ("Phản hồi", "Máy chủ trả dữ liệu, không lỗi", "Máy chủ hủy phiên và trả 401", "Lần đầu ghi nhận, lần sau trả mã 02"),
+    ("Số đo", "p95 ≤ 500 ms", "0 yêu cầu được chấp nhận", "Hóa đơn ghi nhận đúng 1 lần"),
+    ("Kết quả đo", "p95 27 ms, 800 yêu cầu, 0 lỗi", "Yêu cầu kế tiếp nhận 401", "Đạt, VnPayServiceTest")], [2.2, 4.4, 4.4, 4.5])
+P("NFR-01 được đo ngày 24/12/2026 trên máy phát triển với H2, cả máy chủ và script gọi cùng một máy. Số đo chưa gồm độ trễ mạng và chưa đại diện cho MySQL trên máy chủ thật.")
+H3("3.1.3. Quyết định kiến trúc")
+BANG("Bảng 3.3. Các quyết định kiến trúc", ["Vấn đề", "Chọn", "Đã loại", "Lý do"], [
+    ("Cách chia hệ thống", "Một máy chủ, chia tầng", "Microservice", "Quy mô một nhà hàng; gọi món và thanh toán cần chung một giao dịch CSDL"),
+    ("Cập nhật màn hình bếp", "Hỏi lại mỗi 5 giây", "WebSocket", "Đạt NFR-04 với ít mã hơn; đổi lại máy chủ nhận thêm yêu cầu khi không có món mới"),
+    ("Giữ phiên đăng nhập", "Mã phiên trong bộ nhớ máy chủ", "JWT", "Khóa tài khoản là hủy được phiên ngay (NFR-02); đổi lại khởi động lại máy chủ thì phải đăng nhập lại"),
+    ("Giá món trên hóa đơn", "Chép giá vào chi tiết lúc gọi", "Tra giá hiện tại trong MonAn", "Đổi giá không làm sai hóa đơn và báo cáo cũ (QĐ4)"),
+    ("Chatbot", "Luật do nhóm viết", "Gọi mô hình AI trả phí", "Không tốn chi phí, không gửi dữ liệu ra ngoài; đổi lại chỉ hiểu các mẫu câu đã biết")], [3, 3.4, 3, 6.1])
 
-H2("1.4. Đối tượng sử dụng")
-BANG("Bảng 1.2. Các vai trò người dùng", ["Vai trò", "Mô tả công việc trên hệ thống"], [
-    (("Phục vụ"), "Xem sơ đồ bàn, mở bàn khi khách vào, gọi món kèm ghi chú (ít cay, không hành…), xóa món khi bếp chưa làm, hủy bàn khi khách đi mà chưa gọi món."),
-    (("Bếp"), "Xem danh sách món chờ làm theo thứ tự gọi, bấm “Bắt đầu làm” rồi “Xong”; món chờ quá 15 phút được tô cảnh báo."),
-    (("Thu ngân"), "Xem tạm tính, nhập giảm giá, chọn hình thức thanh toán (tiền mặt, chuyển khoản, thẻ, VNPay), in hóa đơn."),
-    (("Quản lý"), "Có toàn quyền: xem báo cáo doanh thu, quản lý khu vực – bàn, thực đơn, tài khoản nhân viên và vai trò; làm được việc của thu ngân."),
-], [3, 12.5])
+H2("3.2. Thiết kế dữ liệu")
+H3("3.2.1. Sơ đồ luận lý")
+HINH("sd_erd.png", "Hình 3.2. Sơ đồ thực thể liên kết", 15)
+P("Nhóm chọn MySQL 8 [5] vì dữ liệu có quan hệ rõ, việc thanh toán phải sửa hóa đơn và bàn trong cùng một giao dịch, và phần mềm miễn phí. SQLite bị loại vì chỉ cho một luồng ghi tại một thời điểm. MongoDB bị loại vì báo cáo cần nối nhiều bảng. Tên cột trong MySQL viết dạng gạch dưới, ví dụ maHD thành mahd hoặc ma_hd theo quy tắc của Hibernate; báo cáo dùng tên thuộc tính trong mã nguồn.".replace("viết dạng gạch dưới, ví dụ maHD thành mahd hoặc ma_hd theo quy tắc của Hibernate; báo cáo dùng", "do Hibernate chuyển từ tên thuộc tính sang chữ thường có gạch dưới; báo cáo dùng"))
+H3("3.2.2. Danh sách các thành phần của sơ đồ")
+BANG("Bảng 3.4. Các thành phần của ERD", ["Stt", "Tên", "Loại", "Ý nghĩa", "Ghi chú"], [
+    ("1", "KhuVuc", "Thực thể", "Khu vực trong nhà hàng", "Một khu vực có nhiều bàn"),
+    ("2", "Ban", "Thực thể", "Bàn ăn", "Nối với KhuVuc"),
+    ("3", "MonAn", "Thực thể", "Món trong thực đơn", "Có cờ còn bán"),
+    ("4", "NhanVien", "Thực thể", "Tài khoản nhân viên", "HoaDon lưu họ tên người mở và thu ngân, không có khóa ngoại"),
+    ("5", "HoaDon", "Thực thể", "Một lượt phục vụ tại một bàn", "Nối với Ban"),
+    ("6", "ChiTietHoaDon", "Thực thể", "Một lần gọi một món", "Nối HoaDon với MonAn"),
+    ("7", "GiaoDichVnPay", "Thực thể", "Một lần tạo thanh toán VNPay", "Giữ mã hóa đơn để đối soát, không ràng buộc khóa ngoại"),
+    ("8", "KhuVuc – Ban", "Quan hệ 1–n", "Khu vực chứa bàn", "Bắt buộc phía Ban"),
+    ("9", "Ban – HoaDon", "Quan hệ 1–n", "Bàn có nhiều lượt phục vụ", "Tối đa một hóa đơn đang phục vụ (QĐ2)"),
+    ("10", "HoaDon – ChiTietHoaDon", "Quan hệ 1–n", "Hóa đơn gồm các món", "Xóa hóa đơn thì xóa chi tiết"),
+    ("11", "MonAn – ChiTietHoaDon", "Quan hệ 1–n", "Món được gọi nhiều lần", "Lý do của QĐ10")], [1, 3.5, 2.7, 3.9, 4.4])
+P("Phiên đăng nhập (PhienDangNhap) nằm trong bộ nhớ máy chủ nên không có trong ERD.")
+H3("3.2.3. Danh sách thuộc tính của từng thành phần")
+P("Hai bảng quan trọng nhất được mô tả ở đây. Năm bảng còn lại nằm ở Phụ lục A.")
+TT = ["Stt", "Tên", "Loại", "Kiểu", "Miền giá trị", "Ý nghĩa"]; RT = [0.9, 3.1, 2.1, 2.5, 3.6, 3.3]
+BANG("Bảng 3.5. Thuộc tính của HoaDon", TT, [
+    ("1", "maHD", "Khóa chính", "Số nguyên", "Lớn hơn 0, tự tăng", "Định danh hóa đơn"), ("2", "ban", "Khóa ngoại", "Số nguyên", "Có trong Ban", "Bàn được phục vụ"),
+    ("3", "nhanVienMo", "Thường", "Chuỗi (100)", "Họ tên nhân viên", "Người mở bàn"), ("4", "gioVao, gioRa", "Thường", "Ngày giờ", "gioRa trống khi chưa đóng", "Lúc mở và lúc thanh toán"),
+    ("5", "trangThai", "Thường", "Liệt kê", "DANG_PHUC_VU, DA_THANH_TOAN, DA_HUY", "Tình trạng hóa đơn"), ("6", "giamGiaPhanTram", "Thường", "Số nguyên", "0 đến 50", "% giảm giá"),
+    ("7", "tamTinh, tienGiam, tienVat, tongTien", "Thường", "Thập phân", "Từ 0, tính bằng đồng", "Kết quả CT2–CT5, có khi đã thanh toán"),
+    ("8", "hinhThucThanhToan", "Thường", "Chuỗi (20)", "TIEN_MAT, CHUYEN_KHOAN, THE, VNPAY", "Cách trả tiền"), ("9", "thuNgan", "Thường", "Chuỗi (100)", "Họ tên nhân viên", "Người thu tiền")], RT)
+BANG("Bảng 3.6. Thuộc tính của ChiTietHoaDon", TT, [
+    ("1", "id", "Khóa chính", "Số nguyên", "Lớn hơn 0, tự tăng", "Định danh lần gọi"), ("2", "hoaDon", "Khóa ngoại", "Số nguyên", "Có trong HoaDon", "Hóa đơn chứa món"),
+    ("3", "monAn", "Khóa ngoại", "Số nguyên", "Có trong MonAn", "Món được gọi"), ("4", "tenMon", "Thường", "Chuỗi (100)", "Không trống", "Tên món lúc gọi"),
+    ("5", "donGia", "Thường", "Thập phân", "Lớn hơn 0", "Giá chốt lúc gọi (QĐ4)"), ("6", "soLuong", "Thường", "Số nguyên", "1 đến 50", "Số phần"),
+    ("7", "ghiChu", "Thường", "Chuỗi (200)", "Có thể trống", "Yêu cầu của khách"), ("8", "trangThaiBep", "Thường", "Liệt kê", "CHO_LAM, DANG_LAM, DA_XONG", "Tình trạng món (QĐ6)"),
+    ("9", "thoiGianGoi", "Thường", "Ngày giờ", "Lúc gọi món", "Xếp thứ tự ở bếp")], RT)
 
-H2("1.5. Công nghệ sử dụng")
-BANG("Bảng 1.3. Công nghệ và công cụ", ["Thành phần", "Công nghệ", "Lý do chọn"], [
-    ("Backend", "Java 21, Spring Boot 4.1 (Web MVC, Data JPA, Validation)", "Phổ biến trong doanh nghiệp, có sẵn tầng Controller – Service – Repository rõ ràng, dễ viết test."),
-    ("Frontend", "React 18, Vite 4.5, Material UI 9", "Tách giao diện khỏi máy chủ, Vite khởi động nhanh, Material UI có sẵn nền tảng theme và thành phần giao diện."),
-    ("CSDL", "H2 (mặc định), MySQL 8 (profile mysql)", "H2 chạy trong bộ nhớ, không cần cài đặt khi demo; MySQL để lưu dữ liệu lâu dài."),
-    ("Bảo mật", "BCrypt (spring-security-crypto), token phiên", "Mật khẩu không lưu dạng thô; token hết hạn sau 8 giờ."),
-    ("Thanh toán", "VNPay sandbox (HMAC-SHA512)", "Cổng thanh toán phổ biến tại Việt Nam, có môi trường thử miễn phí."),
-    ("Kiểm thử", "JUnit 5, Spring Boot Test", "Kiểm thử tự động từng quy tắc nghiệp vụ ở tầng Service."),
-    ("Quản lý dự án", "Jira Software (Scrum), GitHub", "Quản lý backlog, sprint, story point; quản lý mã nguồn và review qua Pull Request."),
-    ("Môi trường", "GitHub Codespaces, Docker Compose", "Chạy thử toàn bộ hệ thống trên trình duyệt, không cần cài gì trên máy."),
-], [2.6, 5.4, 7.5])
+H2("3.3. Thiết kế giao diện")
+H3("3.3.1. Sơ đồ liên kết và danh sách màn hình")
+HINH("sd_man_hinh.png", "Hình 3.3. Sơ đồ liên kết màn hình", 14)
+BANG("Bảng 3.7. Danh sách màn hình", ["Stt", "Mã số", "Loại", "Ý nghĩa", "Ghi chú"], [
+    ("1", "MH-01", "Nhập liệu", "Đăng nhập", "Mọi nhân viên"), ("2", "MH-02", "Màn hình chính", "Tổng quan 7 ngày", "Quản lý"),
+    ("3", "MH-03", "Màn hình chính", "Sơ đồ bàn", "Phục vụ, Thu ngân, Quản lý"), ("4", "MH-04", "Nhập liệu", "Gọi món", "Khung bên phải MH-03"),
+    ("5", "MH-05", "Xử lý", "Bếp", "Bếp, Quản lý"), ("6", "MH-06", "Nhập liệu", "Thanh toán", "Hộp thoại; Thu ngân, Quản lý"),
+    ("7", "MH-07", "Thông báo", "Kết quả VNPay", "Trang VNPay chuyển về"), ("8", "MH-08", "Tra cứu", "Báo cáo doanh thu", "Quản lý"),
+    ("9", "MH-09", "Nhập liệu", "Quản lý khu vực, bàn", "Quản lý"), ("10", "MH-10", "Nhập liệu", "Quản lý thực đơn", "Quản lý"),
+    ("11", "MH-11", "Nhập liệu", "Quản lý nhân viên", "Quản lý"), ("12", "MH-12", "Tra cứu", "Chatbot", "Nút nổi, có ở mọi trang"),
+    ("13", "MH-13", "Thông báo", "Thông báo nhanh", "Có ở mọi trang")], [1, 1.9, 2.9, 4.5, 5.2])
+H3("3.3.2. Mô tả chi tiết từng màn hình")
+P("Mục này trình bày năm màn hình đại diện cho bốn loại: chính, nhập liệu, tra cứu và thông báo.")
+TP = ["Stt", "Mã số", "Loại", "Ý nghĩa", "Ghi chú"]; RP = [1, 2.9, 2.5, 4.3, 4.8]; TB = ["Stt", "Biến cố", "Ý nghĩa", "Xử lý tương ứng", "Mã số xử lý"]; RB = [1, 3.6, 3.7, 4.9, 2.3]
+P("a) MH-03 Sơ đồ bàn (màn hình chính)", indent=False)
+HINH("wf_so_do.png", "Hình 3.4. Wireframe MH-03 Sơ đồ bàn", 11.5)
+BANG("Bảng 3.8. Thành phần của MH-03", TP, [("1", "btnBan", "Nút dạng thẻ", "Một bàn trên sơ đồ", "Bàn có khách tô màu, hiện tạm tính và số món chờ"), ("2", "lblKhuVuc", "Nhãn", "Tên khu vực", "Nhóm các bàn"), ("3", "pnlChiTiet", "Khung", "Chi tiết bàn đang chọn", "Có hóa đơn thì hiện MH-04"), ("4", "btnMoBan", "Nút bấm", "Mở bàn đang chọn", "Chỉ hiện khi bàn trống")], RP)
+BANG("Bảng 3.9. Biến cố của MH-03", TB, [("1", "Mở màn hình, mỗi 10 giây", "Cập nhật sơ đồ", "Tải lại danh sách bàn", "Chỉ đọc"), ("2", "Bấm một bàn", "Xem bàn đó", "Tải hóa đơn nếu có khách", "Chỉ đọc"), ("3", "Bấm Mở bàn", "Bắt đầu phục vụ", "Kiểm tra bàn trống, tạo hóa đơn", "XL-02")], RB)
+P("b) MH-04 Gọi món (nhập liệu)", indent=False)
+HINH("wf_goi_mon.png", "Hình 3.5. Wireframe MH-04 Gọi món", 11.5)
+BANG("Bảng 3.10. Thành phần của MH-04", TP, [("1", "cboMon", "Danh sách chọn", "Chọn món, có kèm giá", "Chỉ có món đang bán"), ("2", "numSoLuong", "Ô tăng giảm", "Số phần", "1 đến 50"), ("3", "txtGhiChu", "Ô nhập", "Yêu cầu của khách", "Tối đa 200 ký tự"), ("4", "btnGoiMon", "Nút bấm", "Gửi món xuống bếp", "Khóa trong lúc gửi"), ("5", "tblMon", "Bảng", "Món đã gọi và trạng thái bếp", "Có dòng tạm tính"), ("6", "btnXoa", "Nút bấm", "Xóa món", "Chỉ hiện khi món Chờ làm"), ("7", "btnHuyBan", "Nút bấm", "Hủy mở bàn", "Chỉ hiện khi chưa có món"), ("8", "btnThanhToan", "Nút bấm", "Mở MH-06", "Chỉ Thu ngân, Quản lý")], RP)
+BANG("Bảng 3.11. Biến cố của MH-04", TB, [("1", "Bấm Gọi món", "Thêm món vào hóa đơn", "Kiểm tra, chốt giá, lưu chi tiết", "XL-03"), ("2", "Bấm Xóa", "Bỏ món gọi nhầm", "Kiểm tra món Chờ làm rồi xóa (QĐ5)", "XL-03"), ("3", "Bấm Hủy mở bàn", "Khách đi khi chưa gọi", "Hỏi xác nhận, hủy hóa đơn, trả bàn (QĐ3)", "XL-02")], RB)
+P("c) MH-06 Thanh toán (nhập liệu)", indent=False)
+HINH("wf_thanh_toan.png", "Hình 3.6. Wireframe MH-06 Thanh toán", 11.5)
+BANG("Bảng 3.12. Thành phần của MH-06", TP, [("1", "tblHoaDon", "Bảng", "Món, số lượng, đơn giá, thành tiền", "Chỉ xem"), ("2", "txtGiamGia", "Ô nhập số", "% giảm giá", "0 đến 50"), ("3", "cboHinhThuc", "Danh sách chọn", "Hình thức trả tiền", "VNPay mờ khi máy chủ chưa cấu hình"), ("4", "lblBangTinh", "Nhãn", "Tạm tính, giảm, VAT, tổng", "Tính lại khi đổi giảm giá"), ("5", "lblLoi", "Thông báo", "Lý do không thanh toán được", "Chỉ hiện khi có lỗi"), ("6", "btnXacNhan", "Nút bấm", "Xác nhận thanh toán", "Đổi thành Chuyển sang VNPay khi chọn VNPay"), ("7", "btnIn", "Nút bấm", "In hóa đơn", "Hiện sau khi thanh toán")], RP)
+BANG("Bảng 3.13. Biến cố của MH-06", TB, [("1", "Đổi % giảm giá", "Xem trước tổng tiền", "Tính lại bảng tính", "XL-05"), ("2", "Bấm Xác nhận", "Thu tiền tại quầy", "Kiểm tra, tính, ghi nhận, trả bàn", "XL-05"), ("3", "Bấm Chuyển sang VNPay", "Trả trực tuyến", "Tạo giao dịch; khi có kết quả thì ghi nhận", "XL-06"), ("4", "Bấm In hóa đơn", "Đưa hóa đơn cho khách", "Mở hộp thoại in của trình duyệt", "Trên giao diện")], RB)
+P("d) MH-08 Báo cáo doanh thu (tra cứu)", indent=False)
+HINH("wf_bao_cao.png", "Hình 3.7. Wireframe MH-08 Báo cáo doanh thu", 11.5)
+BANG("Bảng 3.14. Thành phần của MH-08", TP, [("1", "tabKhoang", "Nhóm nút", "7 ngày, 30 ngày, Tùy chọn", "Chọn nhanh"), ("2", "dtpTuNgay, dtpDenNgay", "Ô chọn ngày", "Khoảng cần xem", "Từ ngày không sau đến ngày"), ("3", "btnXem", "Nút bấm", "Xem báo cáo", "Khóa trong lúc tải"), ("4", "lblChiSo", "Nhãn", "Tổng, số hóa đơn, trung bình", "CT6, CT7"), ("5", "chtDoanhThu", "Biểu đồ đường", "Doanh thu theo ngày", "Ngày không bán hiện 0"), ("6", "tblNgay, tblMon", "Bảng", "Chi tiết ngày; món bán chạy", "Tối đa 5 món")], RP)
+BANG("Bảng 3.15. Biến cố của MH-08", TB, [("1", "Chọn 7 hoặc 30 ngày", "Xem nhanh", "Đặt khoảng ngày và tải báo cáo", "XL-07"), ("2", "Bấm Xem báo cáo", "Xem khoảng tự chọn", "Kiểm tra khoảng ngày, tổng hợp", "XL-07")], RB)
+P("e) MH-13 Thông báo", indent=False)
+HINH("wf_thong_bao.png", "Hình 3.8. Wireframe MH-13 Thông báo", 11.5)
+BANG("Bảng 3.16. Thành phần của MH-13", TP, [("1", "tstThanhCong", "Thông báo nổi", "Việc đã làm xong", "Tự ẩn"), ("2", "tstLoi", "Thông báo nổi", "Lý do bị từ chối", "Lấy nguyên câu máy chủ trả về"), ("3", "dlgXacNhan", "Hộp hỏi", "Hỏi trước khi hủy bàn", "OK hoặc Hủy")], RP)
+BANG("Bảng 3.17. Biến cố của MH-13", TB, [("1", "Máy chủ trả kết quả", "Báo cho người dùng", "Hiện thông báo thành công hoặc lỗi", "Mọi XL"), ("2", "Bấm OK ở hộp hỏi", "Đồng ý hủy bàn", "Gửi yêu cầu hủy", "XL-02")], RB)
 
-H2("1.6. Phương pháp thực hiện")
-P("Nhóm áp dụng mô hình Scrum với các sprint ngắn từ 1 đến 3 tuần. Mỗi chức năng được viết thành một user "
-  "story trên Jira, có tiêu chí nghiệm thu rõ ràng; lập trình viên làm trên một nhánh Git riêng mang mã issue, "
-  "mở Pull Request để trưởng nhóm review, chạy kiểm thử rồi mới gộp vào nhánh develop. Cuối mỗi giai đoạn, "
-  "nhánh develop được phát hành sang main bằng một Pull Request phát hành.")
-P("So với mô hình thác nước, Scrum cho phép nhóm có sản phẩm chạy được ngay từ sprint đầu và điều chỉnh "
-  "yêu cầu giữa chừng. Thực tế dự án đã có những thay đổi như vậy: chatbot ban đầu dùng AI trả phí, sau đó "
-  "được viết lại theo luật để không phụ thuộc chi phí; giao diện được làm lại theo mẫu Mantis ở sprint 2, sau đó thiết kế lại sang nền tối ở KAN-46.")
-
-# ---------------- CHUONG 2 ----------------
-H1("CHƯƠNG 2. QUẢN LÝ DỰ ÁN")
-H2("2.1. Tổ chức nhóm")
-BANG("Bảng 2.1. Thành viên và vai trò", ["Thành viên", "MSSV", "Vai trò Scrum", "Trách nhiệm chính"], [
-    ("Lương Trí Thuần", "2410060364", "Trưởng nhóm, PM (kiêm Scrum Master, Product Owner)", "Lập kế hoạch, chia sprint, quản lý Jira, review và duyệt Pull Request, phát hành, chuẩn bị báo cáo và demo."),
-    ("Trương Thế Tài", "2410060393", "Lập trình viên (DEV)", "Thiết kế và lập trình backend, frontend; viết kiểm thử tự động; sửa lỗi; cấu hình Codespaces, MySQL."),
-    ("Trần Vũ Luân", "2410060399", "Phân tích nghiệp vụ (BA)", "Viết user story và tiêu chí nghiệm thu, đặc tả use case, thiết kế ERD, viết test case, kiểm thử nghiệm thu."),
-], [3.3, 2.3, 3.6, 6.3])
-P("Với nhóm ba người, mỗi người giữ một vai trò chính nhưng vẫn hỗ trợ nhau: PM tham gia review mã nguồn và "
-  "kiểm thử, BA tham gia kiểm thử nghiệm thu từng chức năng, DEV góp ý khi BA viết tiêu chí nghiệm thu để "
-  "đảm bảo tiêu chí kiểm tra được.")
-
-H2("2.2. Công cụ quản lý")
-B([("Jira Software (project KAN): ", "quản lý Epic, Story, Task, Sprint, Story Point, bảng Kanban, Timeline và báo cáo Sprint."),
-   ("GitHub (ThuanTOM/nhom10-quan-ly-nha-hang): ", "lưu mã nguồn công khai, quản lý nhánh, Pull Request và review."),
-   ("GitHub Codespaces: ", "môi trường chạy thử dùng chung, giúp thành viên và giảng viên mở ứng dụng mà không cần cài Java, Node.js hay MySQL."),
-   ("README.md: ", "tài liệu hướng dẫn chạy dự án từng bước, xử lý lỗi thường gặp, tài khoản mẫu.")])
-
-H2("2.3. Product Backlog")
-P("Product backlog được chia thành 6 Epic theo nhóm chức năng. Mỗi Epic gồm các Story (chức năng người "
-  "dùng thấy được) và Task (việc kỹ thuật, việc PM/BA). Theo kế hoạch 3 sprint, dự án có 6 Epic và 36 issue con; KAN-46 (thiết kế lại giao diện) được bổ sung sau.")
-BANG("Bảng 2.2. Danh sách Epic", ["Mã", "Epic", "Các issue chính"], [
-    ("KAN-4", "EP1 – Xác thực và phân quyền", "KAN-11 Đăng nhập theo vai trò"),
-    ("KAN-5", "EP2 – Quản lý danh mục", "KAN-12 API món ăn, KAN-13 Bàn và khu vực, KAN-18 Thực đơn, KAN-19 Nhân viên"),
-    ("KAN-6", "EP3 – Gọi món và bếp", "KAN-14 Sơ đồ bàn và gọi món, KAN-15 Màn hình bếp"),
-    ("KAN-7", "EP4 – Thanh toán và báo cáo", "KAN-16 Thanh toán hóa đơn, KAN-17 Báo cáo doanh thu"),
-    ("KAN-20", "EP5 – Chatbot hỗ trợ và thanh toán trực tuyến", "KAN-21, KAN-24 Chatbot; KAN-22 VNPay; KAN-37 Nghiệm thu VNPay"),
-    ("KAN-28", "EP6 – Triển khai, giao diện và tài liệu", "KAN-23 Codespaces, KAN-25 MySQL, KAN-26 Giao diện Mantis, KAN-27 README, KAN-43…45 sửa lỗi, KAN-46 thiết kế lại giao diện"),
-], [1.8, 5.2, 8.5])
-P("Mỗi story có tiêu chí nghiệm thu viết dưới dạng điều kiện kiểm tra được. Ví dụ với KAN-16 “Thanh toán "
-  "hóa đơn”: (1) giảm giá tối đa 50%; (2) VAT 8% tính trên số tiền sau giảm; (3) làm tròn đến đồng; (4) chỉ "
-  "thanh toán được khi bếp đã làm xong tất cả món; (5) thanh toán xong bàn trở về trạng thái trống; (6) in "
-  "được hóa đơn. Mỗi điều kiện sau đó trở thành ít nhất một ca kiểm thử tự động.")
-
-H2("2.4. Kế hoạch Sprint")
-P("Dự án chia thành ba sprint. Sprint 1 xây dựng các chức năng lõi để nhà hàng vận hành được; Sprint 2 bổ "
-  "sung tính năng nâng cao, triển khai và hoàn thiện giao diện; Sprint 3 dành cho phân tích – kiểm thử – "
-  "nghiệm thu và chuẩn bị bảo vệ.")
-BANG("Bảng 2.3. Tổng hợp các sprint", ["Sprint", "Thời gian", "Mục tiêu", "Số việc", "Story point", "Trạng thái"], [
-    ("Sprint 1", "19/11 – 09/12/2026", "EP1–EP4: đăng nhập, danh mục, gọi món – bếp, thanh toán, báo cáo", "12", "55", "Hoàn thành"),
-    ("Sprint 2", "10/12 – 17/12/2026", "EP5–EP6: chatbot, VNPay, MySQL, Codespaces, giao diện Mantis, README, sửa 3 lỗi", "12", "47", "Hoàn thành"),
-    ("Sprint 3", "18/12 – 31/12/2026", "Use case, ERD, test case, nghiệm thu, retrospective, demo và báo cáo", "12", "32", "Đang thực hiện"),
-], [1.7, 2.9, 6.0, 1.4, 1.7, 1.8])
-P("Story point được ước lượng theo dãy Fibonacci (1, 2, 3, 5, 8). Các chức năng có nhiều quy tắc nghiệp vụ "
-  "và nhiều màn hình như gọi món (KAN-14), thanh toán (KAN-16), chatbot (KAN-21), VNPay (KAN-22) và giao "
-  "diện mới (KAN-26) được 8 điểm; các việc nhỏ như sửa lỗi giao diện hay biên bản họp được 1–2 điểm.")
-BANG("Bảng 2.4. Ước lượng story point các chức năng chính", ["Issue", "Nội dung", "SP", "Sprint"], [
-    ("KAN-8", "Khởi tạo project Spring Boot + React, đẩy lên GitHub", "3", "1"),
-    ("KAN-11", "Đăng nhập theo vai trò", "5", "1"),
-    ("KAN-12", "API danh sách món ăn", "3", "1"),
-    ("KAN-13", "Quản lý bàn và khu vực", "5", "1"),
-    ("KAN-14", "Sơ đồ bàn và gọi món", "8", "1"),
-    ("KAN-15", "Màn hình bếp", "5", "1"),
-    ("KAN-16", "Thanh toán hóa đơn", "8", "1"),
-    ("KAN-17", "Báo cáo doanh thu theo ngày", "5", "1"),
-    ("KAN-18", "Quản lý thực đơn", "5", "1"),
-    ("KAN-19", "Quản lý nhân viên và tài khoản", "5", "1"),
-    ("KAN-21", "Chatbot hỗ trợ nhân viên", "8", "2"),
-    ("KAN-22", "Thanh toán trực tuyến VNPay sandbox", "8", "2"),
-    ("KAN-23", "Chạy thử trên GitHub Codespaces", "3", "2"),
-    ("KAN-24", "Chatbot tự viết theo luật", "5", "2"),
-    ("KAN-25", "Lưu dữ liệu lâu dài bằng MySQL", "5", "2"),
-    ("KAN-26", "Giao diện theo mẫu Mantis", "8", "2"),
-    ("KAN-27", "README hướng dẫn chạy dự án", "2", "2"),
-], [2, 10, 1.5, 2])
-
-H2("2.5. Theo dõi tiến độ trên Jira")
-P("Toàn bộ công việc được theo dõi trên Jira. Bảng Timeline cho thấy các Epic xếp theo thời gian cùng ba "
-  "sprint; Backlog thể hiện sprint đang chạy cùng story point của từng việc; mỗi issue đi qua các cột "
-  "To Do → In Progress → In Review → Done trên Board.")
-HINH("12_jira_timeline.jpg", "Hình 2.1. Timeline các Epic và Sprint trên Jira")
-HINH("13_jira_backlog.jpg", "Hình 2.2. Sprint 3 trên Backlog của Jira, có story point từng việc")
-P("Tốc độ (velocity) của nhóm ở Sprint 1 là 55 điểm trong 3 tuần, Sprint 2 là 47 điểm trong 1 tuần. "
-  "Sprint 2 đạt tốc độ cao hơn vì nền tảng (cấu trúc project, phân quyền, mẫu API) đã có từ Sprint 1, các "
-  "chức năng mới chủ yếu dựa trên những gì đã xây dựng.")
-
-H2("2.6. Quy trình quản lý mã nguồn")
-P("Nhóm dùng mô hình nhánh rút gọn từ Git Flow: nhánh main chứa bản đã phát hành, nhánh develop chứa bản "
-  "tích hợp, mỗi issue làm trên một nhánh feature/KAN-xx. Tên nhánh, tiêu đề commit và Pull Request đều mang "
-  "mã issue để Jira tự liên kết mã nguồn với công việc.")
-HINH("sd_quy_trinh_git.png", "Hình 2.3. Quy trình làm một chức năng từ Jira tới GitHub")
-HINH("11_github_pr.jpg", "Hình 2.4. Danh sách Pull Request đã gộp trên GitHub")
-P("Mỗi Pull Request có mô tả thay đổi, danh sách việc cần kiểm tra và kết quả chạy kiểm thử. Trưởng nhóm "
-  "review trước khi gộp; không ai commit thẳng lên main. Kết quả: lịch sử commit của dự án sạch, đọc được "
-  "theo từng chức năng, và luôn có thể quay về bất kỳ bản phát hành nào.")
-
-H2("2.7. Quản lý rủi ro")
-BANG("Bảng 2.5. Bảng quản lý rủi ro", ["Rủi ro", "Ảnh hưởng", "Biện pháp đã áp dụng"], [
-    ("Máy của thành viên không cài được đủ Java 21, Node.js, MySQL", "Không chạy được dự án để làm và kiểm thử", "Dựng môi trường GitHub Codespaces (KAN-23); H2 trong bộ nhớ là CSDL mặc định, không cần cài MySQL."),
-    ("Chatbot dùng AI trả phí", "Phát sinh chi phí, lộ khóa API, demo hỏng khi hết hạn mức", "Viết lại chatbot theo luật (KAN-24), chế độ AI chỉ là tùy chọn và tự quay về bot khi lỗi."),
-    ("Lộ thông tin bí mật (khóa VNPay, mật khẩu CSDL)", "Mất an toàn tài khoản", "Đọc cấu hình từ biến môi trường, không commit khóa thật; tài liệu chỉ ghi tên biến."),
-    ("Lỗi chỉ xuất hiện khi triển khai (VPN, cổng chuyển tiếp)", "Demo thất bại", "Ghi lại và sửa (KAN-45 lỗi 502 trên Codespaces), đưa vào mục “Xử lý lỗi thường gặp” của README."),
-    ("Xung đột mã khi nhiều người cùng sửa", "Mất thời gian gộp, dễ sinh lỗi", "Mỗi issue một nhánh, PR nhỏ, gộp thường xuyên vào develop."),
-], [4.3, 4, 7.2])
-
-H2("2.8. Nhận xét sau các sprint")
-P("Sprint 1 hoàn thành đủ 12 việc đã cam kết. Điểm làm tốt: chia story nhỏ, mỗi story có kiểm thử tự động "
-  "đi kèm nên ít lỗi hồi quy. Điểm cần cải thiện: giao diện ban đầu đơn giản, chưa thống nhất bố cục giữa "
-  "các trang – được đưa vào backlog và xử lý ở KAN-26.")
-P("Sprint 2 hoàn thành 12 việc, trong đó có 3 lỗi phát sinh sau khi đổi giao diện (KAN-43 ghi chú tràn ô, "
-  "KAN-44 chữ nút bị viết hoa, KAN-45 lỗi 502 trên Codespaces). Bài học: sau mỗi thay đổi lớn về giao diện "
-  "cần có một vòng kiểm thử trên đúng môi trường demo trước khi phát hành.")
-P("Sprint 3 tập trung vào tài liệu và nghiệm thu: BA hoàn thiện use case, ERD và test case; PM tổ chức "
-  "review, retrospective và chuẩn bị demo, báo cáo cuối kỳ.")
-
-# ---------------- CHUONG 3 ----------------
-H1("CHƯƠNG 3. PHÂN TÍCH YÊU CẦU")
-H2("3.1. Yêu cầu chức năng")
-BANG("Bảng 3.1. Danh sách yêu cầu chức năng", ["Mã", "Yêu cầu", "Vai trò", "Issue"], [
-    ("YC01", "Đăng nhập bằng tên đăng nhập và mật khẩu; menu hiển thị theo vai trò; đăng xuất", "Tất cả", "KAN-11"),
-    ("YC02", "Xem sơ đồ bàn theo khu vực, màu theo trạng thái (trống / có khách)", "Phục vụ, Thu ngân, Quản lý", "KAN-14"),
-    ("YC03", "Mở bàn; gọi món kèm số lượng, ghi chú; xóa món chưa làm; hủy bàn chưa gọi món", "Phục vụ, Quản lý", "KAN-14"),
-    ("YC04", "Xem món chờ làm theo thứ tự gọi; chuyển trạng thái Bắt đầu làm / Xong; cảnh báo chờ quá 15 phút; tự làm mới 5 giây", "Bếp, Quản lý", "KAN-15"),
-    ("YC05", "Tính tạm tính, giảm giá (≤ 50%), VAT 8%, tổng tiền; chọn hình thức; in hóa đơn", "Thu ngân, Quản lý", "KAN-16"),
-    ("YC06", "Thanh toán trực tuyến qua VNPay sandbox", "Thu ngân, Quản lý", "KAN-22"),
-    ("YC07", "Báo cáo doanh thu theo khoảng ngày, biểu đồ cột, món bán chạy", "Quản lý", "KAN-17"),
-    ("YC08", "Quản lý khu vực và bàn", "Quản lý", "KAN-13"),
-    ("YC09", "Quản lý thực đơn: thêm, sửa giá, ngừng bán, bán lại", "Quản lý", "KAN-18"),
-    ("YC10", "Quản lý nhân viên: tạo tài khoản, đổi vai trò, khóa/mở khóa, đặt lại mật khẩu", "Quản lý", "KAN-19"),
-    ("YC11", "Chatbot trả lời câu hỏi về giá món, bàn trống, bếp, doanh thu (chỉ Quản lý), giờ mở cửa, cách dùng", "Tất cả", "KAN-21, KAN-24"),
-], [1.4, 8.6, 3.3, 2.2])
-
-H2("3.2. Yêu cầu phi chức năng")
-BANG("Bảng 3.2. Yêu cầu phi chức năng", ["Nhóm", "Yêu cầu"], [
-    ("Bảo mật", "Mật khẩu băm BCrypt; mọi API nghiệp vụ yêu cầu token; mỗi API chỉ cho phép đúng vai trò; khóa tài khoản thì phiên đang mở bị hủy ngay."),
-    ("Toàn vẹn dữ liệu", "Giá món được chốt tại thời điểm gọi (đổi giá sau không ảnh hưởng hóa đơn cũ); không xóa bàn đang có khách; không ghi nhận thanh toán VNPay hai lần."),
-    ("Dễ dùng", "Giao diện tiếng Việt, thông báo lỗi rõ ràng; bếp không phải tải lại trang (tự làm mới); sơ đồ bàn trực quan theo màu."),
-    ("Hiệu năng", "Thao tác thường gặp (mở bàn, gọi món, đổi trạng thái món) phản hồi dưới 1 giây trên máy cá nhân."),
-    ("Khả năng triển khai", "Chạy được bằng 2 lệnh trên máy cá nhân hoặc mở Codespaces; đổi H2 sang MySQL chỉ bằng profile."),
-    ("Khả năng bảo trì", "Mã nguồn chia tầng Controller – Service – Repository; quy tắc nghiệp vụ nằm ở Service và có kiểm thử tự động."),
-], [3.3, 12.2])
-
-H2("3.3. Sơ đồ use case")
-P("Hệ thống có bốn tác nhân chính, đều là nhân viên của nhà hàng. Các use case dùng chung (đăng nhập, hỏi "
-  "chatbot) được gắn cho tác nhân tổng quát “Nhân viên”; thanh toán qua VNPay là trường hợp mở rộng của "
-  "use case thanh toán hóa đơn.")
-HINH("sd_use_case.png", "Hình 3.1. Sơ đồ use case tổng quát", 15.8)
-
-H2("3.4. Đặc tả một số use case chính")
-def DAC_TA(ma_bang, ten, tac_nhan, tien, chinh, ngoai_le, hau):
-    BANG(ma_bang, ["Mục", "Nội dung"], [
-        (("Tên use case"), ten), (("Tác nhân"), tac_nhan), (("Tiền điều kiện"), tien),
-        (("Luồng chính"), chinh), (("Luồng ngoại lệ"), ngoai_le), (("Hậu điều kiện"), hau)], [3.3, 12.2])
-
-DAC_TA("Bảng 3.3. Đặc tả use case Đăng nhập", "Đăng nhập", "Nhân viên (mọi vai trò)",
-       "Nhân viên đã có tài khoản đang hoạt động.",
-       "1. Nhân viên nhập tên đăng nhập, mật khẩu. 2. Hệ thống kiểm tra mật khẩu với bản băm BCrypt. "
-       "3. Hệ thống tạo token phiên (hiệu lực 8 giờ, gia hạn khi còn dùng). 4. Giao diện lưu token, hiển thị menu theo vai trò.",
-       "Sai tên đăng nhập hoặc mật khẩu: báo lỗi, không cấp token. Tài khoản bị khóa: báo “Tài khoản đã bị khóa”.",
-       "Nhân viên vào được các màn hình đúng quyền; API khác vai trò trả lỗi 403.")
-DAC_TA("Bảng 3.4. Đặc tả use case Gọi món", "Gọi món", "Phục vụ, Quản lý",
-       "Đã đăng nhập; bàn đã được mở (có hóa đơn đang phục vụ).",
-       "1. Chọn bàn trên sơ đồ. 2. Chọn món đang bán, nhập số lượng, ghi chú. 3. Bấm “Gọi món”. "
-       "4. Hệ thống lưu chi tiết hóa đơn với giá hiện tại, trạng thái bếp “Chờ làm”, cập nhật tạm tính. "
-       "5. Món xuất hiện ngay trên màn hình bếp.",
-       "Món đã ngừng bán: từ chối. Số lượng ≤ 0 hoặc ghi chú quá 200 ký tự: báo lỗi. Bàn chưa mở: báo lỗi.",
-       "Hóa đơn có thêm món; bếp thấy món mới theo thứ tự gọi.")
-DAC_TA("Bảng 3.5. Đặc tả use case Thanh toán hóa đơn", "Thanh toán hóa đơn", "Thu ngân, Quản lý",
-       "Bàn đang có khách; tất cả món đã ở trạng thái “Đã xong”.",
-       "1. Chọn bàn, bấm “Thanh toán”. 2. Hệ thống hiển thị tạm tính. 3. Thu ngân nhập % giảm giá, chọn hình thức "
-       "(tiền mặt, chuyển khoản, thẻ, VNPay). 4. Hệ thống tính: tiền giảm, VAT 8% trên số tiền sau giảm, tổng (làm tròn đến đồng). "
-       "5. Xác nhận: hóa đơn chuyển “Đã thanh toán”, bàn về “Trống”, in hóa đơn.",
-       "Bếp chưa làm xong: chặn thanh toán. Giảm giá > 50%: báo lỗi. Hình thức không hợp lệ: báo lỗi.",
-       "Hóa đơn được tính vào báo cáo doanh thu của ngày.")
-DAC_TA("Bảng 3.6. Đặc tả use case Thanh toán qua VNPay", "Thanh toán qua VNPay (mở rộng của Thanh toán)", "Thu ngân, Quản lý; Cổng VNPay",
-       "Như use case Thanh toán; máy chủ đã cấu hình mã website và khóa bí mật VNPay qua biến môi trường.",
-       "1. Thu ngân chọn VNPay. 2. Hệ thống tạo giao dịch, ký HMAC-SHA512, chuyển khách sang trang VNPay. "
-       "3. Khách thanh toán. 4. VNPay gọi IPN và chuyển về Return URL. 5. Hệ thống kiểm chữ ký, số tiền, rồi ghi nhận hóa đơn đúng một lần.",
-       "Sai chữ ký hoặc sai số tiền: không ghi nhận. Khách hủy: hóa đơn giữ nguyên. Hóa đơn thay đổi sau khi tạo giao dịch: không ghi nhận.",
-       "Hóa đơn đã thanh toán, hình thức VNPAY, lưu mã giao dịch và ngân hàng.")
-
-H2("3.5. Quy tắc nghiệp vụ")
-BANG("Bảng 3.7. Các quy tắc nghiệp vụ chính", ["Mã", "Quy tắc"], [
-    ("QT01", "Tên khu vực không trùng; tên bàn không trùng trong cùng khu vực."),
-    ("QT02", "Không xóa bàn đang có khách; không xóa khu vực còn bàn."),
-    ("QT03", "Không mở bàn đang có khách; chỉ hủy bàn khi chưa gọi món."),
-    ("QT04", "Không gọi món đã ngừng bán; giá món được chốt lúc gọi."),
-    ("QT05", "Chỉ xóa món khi bếp chưa bắt đầu làm."),
-    ("QT06", "Trạng thái món chỉ đi một chiều: Chờ làm → Đang làm → Đã xong."),
-    ("QT07", "Giảm giá tối đa 50%; VAT 8% tính trên số tiền sau giảm; làm tròn đến đồng."),
-    ("QT08", "Chỉ thanh toán khi tất cả món đã xong; thanh toán xong bàn trở về trống."),
-    ("QT09", "Báo cáo chỉ tính hóa đơn đã thanh toán; ngày không bán vẫn hiện dòng 0 đồng."),
-    ("QT10", "Tên món không trùng (không phân biệt hoa thường); món đã từng được gọi thì chỉ ngừng bán, không xóa hẳn."),
-    ("QT11", "Quản lý không tự khóa và không tự đổi vai trò của chính mình; khóa hoặc đổi vai trò thì phiên cũ bị hủy."),
-    ("QT12", "Giao dịch VNPay chỉ được ghi nhận khi đúng chữ ký, đúng số tiền và chưa ghi nhận trước đó."),
-], [1.6, 13.9])
-
-# ---------------- CHUONG 4 ----------------
-H1("CHƯƠNG 4. THIẾT KẾ HỆ THỐNG")
-H2("4.1. Kiến trúc tổng thể")
-P("Hệ thống theo kiến trúc client – server. Frontend React chạy trên trình duyệt, gọi backend qua REST API "
-  "trả về JSON. Backend Spring Boot chia ba tầng: Controller nhận yêu cầu và kiểm tra dữ liệu đầu vào, "
-  "Service chứa toàn bộ quy tắc nghiệp vụ, Repository truy cập CSDL qua Spring Data JPA. Một interceptor "
-  "kiểm tra token và vai trò trước khi yêu cầu tới Controller.")
-HINH("sd_kien_truc.png", "Hình 4.1. Kiến trúc tổng thể của hệ thống")
-P("Cách chia tầng này giúp: (1) kiểm thử quy tắc nghiệp vụ ở tầng Service mà không cần giao diện; (2) đổi CSDL "
-  "từ H2 sang MySQL mà không sửa dòng mã nghiệp vụ nào; (3) frontend và backend phát triển độc lập, chỉ cần "
-  "thống nhất định dạng API.")
-
-H2("4.2. Thiết kế cơ sở dữ liệu")
-P("CSDL gồm 7 bảng, sinh tự động từ các lớp thực thể JPA. Hóa đơn là bảng trung tâm: mỗi hóa đơn gắn với "
-  "một bàn, có nhiều chi tiết, mỗi chi tiết tham chiếu một món. Giao dịch VNPay lưu riêng để đối soát.")
-HINH("sd_erd.png", "Hình 4.2. Sơ đồ thực thể liên kết (ERD)")
-BANG("Bảng 4.1. Mô tả các bảng", ["Bảng", "Ý nghĩa", "Ràng buộc chính"], [
-    ("KhuVuc", "Khu vực trong nhà hàng (Tầng trệt, Sân vườn, Phòng VIP)", "tenKV duy nhất"),
-    ("Ban", "Bàn ăn, thuộc một khu vực, có số ghế và trạng thái", "Khóa ngoại tới KhuVuc; trạng thái TRONG/CO_KHACH"),
-    ("MonAn", "Món trong thực đơn, giá và cờ còn bán", "Tên món không trùng (kiểm ở Service)"),
-    ("NhanVien", "Tài khoản nhân viên, vai trò, trạng thái hoạt động", "tenDangNhap duy nhất; mật khẩu lưu dạng băm"),
-    ("HoaDon", "Một lượt phục vụ tại một bàn, từ lúc mở bàn đến lúc thanh toán", "Khóa ngoại tới Ban; các cột tiền kiểu DECIMAL"),
-    ("ChiTietHoaDon", "Từng món đã gọi trong hóa đơn, kèm trạng thái bếp", "Khóa ngoại tới HoaDon, MonAn; lưu lại tên và giá lúc gọi"),
-    ("GiaoDichVnPay", "Mỗi lần tạo thanh toán VNPay và kết quả trả về", "Mã giao dịch duy nhất; trạng thái chờ/thành công/thất bại"),
-], [3.2, 6.8, 5.5])
-P("Bảng ChiTietHoaDon cố ý lưu lại tên món và đơn giá tại thời điểm gọi. Nhờ vậy khi quản lý đổi giá hay "
-  "ngừng bán món, các hóa đơn cũ và báo cáo doanh thu không bị sai. Các cột tiền dùng kiểu DECIMAL (BigDecimal "
-  "trong Java) thay vì số thực để tránh sai số khi cộng tiền.")
-
-H2("4.3. Thiết kế API")
-BANG("Bảng 4.2. Các API chính", ["Phương thức – Đường dẫn", "Chức năng", "Vai trò"], [
-    ("POST /api/auth/login", "Đăng nhập, trả token", "Mọi người"),
-    ("GET /api/auth/me, POST /api/auth/logout", "Thông tin phiên, đăng xuất", "Đã đăng nhập"),
-    ("GET/POST/PUT/DELETE /api/khu-vuc, /api/ban", "Quản lý khu vực và bàn", "Quản lý (xem: mọi vai trò)"),
-    ("GET /api/mon-an, /api/mon-an/tat-ca; POST/PUT/DELETE /api/mon-an", "Thực đơn", "Quản lý (xem món còn bán: mọi vai trò)"),
-    ("GET /api/so-do-ban; POST /api/ban/{maBan}/mo-ban", "Sơ đồ bàn, mở bàn", "Quản lý, Phục vụ, Thu ngân"),
-    ("GET /api/hoa-don/{maHD}; POST, DELETE …/mon", "Xem hóa đơn, gọi món, xóa món", "Quản lý, Phục vụ, Thu ngân"),
-    ("DELETE /api/hoa-don/{maHD}", "Hủy bàn", "Quản lý, Phục vụ, Thu ngân"),
-    ("GET /api/bep/mon-cho; PUT /api/bep/mon/{id}/trang-thai", "Màn hình bếp", "Bếp, Quản lý"),
-    ("GET …/tam-tinh; POST …/thanh-toan", "Tạm tính, thanh toán", "Thu ngân, Quản lý"),
-    ("POST /api/hoa-don/{maHD}/vnpay; GET /api/vnpay/ket-qua, /ipn", "Thanh toán VNPay", "Thu ngân, Quản lý; VNPay"),
-    ("GET /api/bao-cao/doanh-thu", "Báo cáo doanh thu", "Quản lý"),
-    ("GET/POST/PUT /api/nhan-vien", "Quản lý nhân viên", "Quản lý"),
-    ("POST /api/chatbot", "Hỏi chatbot", "Đã đăng nhập"),
-], [6.3, 4.6, 4.6])
-P("Phân quyền được khai báo ngay trên Controller bằng chú thích tự viết @YeuCauVaiTro, ví dụ:")
-CODE('''@RestController
-@RequestMapping("/api/bao-cao")
-@YeuCauVaiTro(VaiTro.QUAN_LY)          // chi Quan ly duoc goi
-public class BaoCaoController {
-    @GetMapping("/doanh-thu")
-    public BaoCaoDoanhThu doanhThu(@RequestParam LocalDate tuNgay,
-                                   @RequestParam LocalDate denNgay) { ... }
-}''')
-P("")
-P("AuthInterceptor đọc header Authorization: Bearer <token>, tìm phiên đăng nhập; nếu không có phiên thì trả "
-  "401, nếu vai trò không nằm trong danh sách cho phép thì trả 403. Lỗi nghiệp vụ được ném bằng ngoại lệ "
-  "LoiNghiepVu và được XuLyLoiToanCuc chuyển thành JSON có câu thông báo tiếng Việt để giao diện hiển thị.")
-
-H2("4.4. Sơ đồ tuần tự luồng phục vụ")
-P("Sơ đồ dưới đây mô tả luồng chính của hệ thống, từ lúc phục vụ mở bàn tới lúc thu ngân thanh toán.")
-HINH("sd_tuan_tu.png", "Hình 4.3. Sơ đồ tuần tự: mở bàn – gọi món – bếp – thanh toán")
-
-H2("4.5. Sơ đồ trạng thái")
-P("Hai đối tượng có vòng đời quan trọng nhất là món trong bếp và bàn – hóa đơn. Hệ thống chặn mọi chuyển "
-  "trạng thái không có trên sơ đồ, đây cũng là nhóm quy tắc được kiểm thử kỹ nhất.")
-HINH("sd_trang_thai.png", "Hình 4.4. Sơ đồ trạng thái của món, bàn và hóa đơn")
-
-H2("4.6. Thiết kế tính tiền")
-P("Công thức tính tiền được cài đặt trong ThanhToanService và dùng chung cho cả thanh toán tại quầy lẫn VNPay:")
-CODE('''tamTinh  = tong (soLuong x donGia) cua cac mon
-tienGiam = tamTinh x giamGia% / 100            (giamGia <= 50)
-tienVat  = (tamTinh - tienGiam) x 8 / 100
-tongTien = tamTinh - tienGiam + tienVat        (lam tron den dong, HALF_UP)''')
-P("")
-P("Ví dụ với hóa đơn bàn 5 trong Hình 5.6: tạm tính 230.000 đ, giảm 0%, VAT 8% là 18.400 đ, tổng cộng "
-  "248.400 đ.")
-
-H2("4.7. Thiết kế giao diện")
-P("Giao diện dùng nền tối, màu nhấn cam, phát triển từ mẫu Mantis (Material UI, giấy phép MIT). Thanh menu dọc bên "
-  "trái chia ba nhóm “Tổng quan”, “Nghiệp vụ” và “Quản trị”; thanh trên cùng có chuông thông báo, tên người dùng, vai "
-  "trò và nút Đăng xuất; nội dung chính dạng thẻ. Menu chỉ hiện các mục đúng quyền của vai trò đang đăng nhập. Nút chatbot nổi ở góc phải dưới, có mặt ở mọi trang.")
-BANG("Bảng 4.3. Các màn hình của hệ thống", ["Màn hình", "Tệp mã nguồn", "Vai trò thấy menu"], [
-    ("Đăng nhập", "DangNhap.jsx", "Mọi người"),
-    ("Tổng quan", "TongQuan.jsx", "Quản lý"),
-    ("Sơ đồ bàn và gọi món", "SoDoBan.jsx", "Quản lý, Phục vụ, Thu ngân"),
-    ("Bếp", "ManHinhBep.jsx", "Quản lý, Bếp"),
-    ("Thanh toán", "ThanhToan.jsx (hộp thoại)", "Quản lý, Thu ngân"),
-    ("Kết quả VNPay", "KetQuaVnPay.jsx", "Thu ngân, Quản lý"),
-    ("Báo cáo", "BaoCao.jsx", "Quản lý"),
-    ("Quản lý bàn", "QuanLyBan.jsx", "Quản lý"),
-    ("Thực đơn", "ThucDon.jsx", "Quản lý"),
-    ("Nhân viên", "NhanVien.jsx", "Quản lý"),
-    ("Chatbot", "components/Chatbot.jsx", "Mọi người đã đăng nhập"),
-], [4.5, 5.5, 5.5])
-
-# ---------------- CHUONG 5 ----------------
-H1("CHƯƠNG 5. CÀI ĐẶT VÀ KẾT QUẢ")
-H2("5.1. Môi trường cài đặt")
-BANG("Bảng 5.1. Môi trường phát triển và chạy thử", ["Thành phần", "Phiên bản / ghi chú"], [
-    ("Hệ điều hành", "Windows 11 (máy cá nhân), Ubuntu trong GitHub Codespaces"),
-    ("JDK", "Java 21"),
-    ("Node.js", "18 trở lên (Codespaces dùng Node 20)"),
-    ("Công cụ build", "Maven Wrapper (mvnw), npm"),
-    ("CSDL", "H2 trong bộ nhớ (mặc định); MySQL 8 khi chạy với profile mysql"),
-    ("Trình duyệt", "Chrome, Edge, Cốc Cốc"),
-], [4, 11.5])
-P("Chạy trên máy cá nhân chỉ cần hai cửa sổ dòng lệnh:")
-CODE('''# Cua so 1 - backend (cong 8080)
-cd backend
-.\\mvnw.cmd spring-boot:run
-
-# Cua so 2 - frontend (cong 5173)
-cd frontend
-npm install
-npm run dev''')
-P("")
-P("Sau đó mở trình duyệt vào http://localhost:5173. Vite chuyển tiếp mọi yêu cầu /api sang backend cổng "
-  "8080. Ngoài ra có thể mở GitHub Codespaces để chạy toàn bộ hệ thống mà không cần cài gì trên máy.")
-
-H2("5.2. Cấu trúc mã nguồn")
+H2("3.4. Thiết kế xử lý")
+H3("3.4.1. Danh sách các xử lý quan trọng")
+BANG("Bảng 3.18. Danh sách xử lý", ["Stt", "Mã số", "Loại", "Ý nghĩa", "Ghi chú"], [
+    ("1", "XL-01", "Kiểm tra", "Đăng nhập", "REQ-01, dùng QĐ1"), ("2", "XL-02", "Cập nhật", "Mở bàn, hủy mở bàn", "REQ-02, dùng QĐ2, QĐ3"),
+    ("3", "XL-03", "Cập nhật", "Gọi món, xóa món", "REQ-03, dùng QĐ4, QĐ5, CT1, CT2"), ("4", "XL-04", "Cập nhật", "Đổi trạng thái món", "REQ-04, dùng QĐ6"),
+    ("5", "XL-05", "Tính toán", "Tính tiền và ghi nhận thanh toán", "REQ-05, dùng QĐ7, QĐ8, CT1–CT5"), ("6", "XL-06", "Kiểm tra", "Nhận kết quả VNPay", "REQ-10, dùng QĐ12"),
+    ("7", "XL-07", "Tổng hợp", "Báo cáo doanh thu", "REQ-06, dùng CT6, CT7")], [1, 1.9, 2.3, 4.8, 5.5])
+H3("3.4.2. Mô tả chi tiết từng xử lý")
+P("Số trong hình tròn là tiến trình con của DFD mức 1. Mã giả dùng lệnh TỪ CHỐI cho trường hợp dừng xử lý và trả thông báo.")
+def XL(n, ten, anh, vao, ra, tien, hau, quytac, ngoaile):
+    HINH(anh, f"Hình 3.{8+n}. DFD của XL-0{n} {ten}", 12.5)
+    BANG(f"Bảng 3.{18+n}. Mô tả XL-0{n}", ["Mục", "Nội dung"], [(("1. Tên và mã",), f"{ten}, XL-0{n}"), (("2. Đầu vào",), vao), (("3. Đầu ra",), ra), (("4. Tiền điều kiện",), tien), (("5. Hậu điều kiện",), hau), (("6. Quy tắc nghiệp vụ",), quytac), (("7. Ngoại lệ và thông báo",), ngoaile)], [3.6, 11.9])
+XL(1, "Đăng nhập", "xl01.png", "Tên đăng nhập, mật khẩu", "Mã phiên, họ tên, vai trò", "Tài khoản đã được Quản lý tạo", "Có phiên mới, hết hạn sau 8 giờ không dùng",
+   "nv = tìm NhanVien theo tên\nNẾU không có nv HOẶC mật khẩu không khớp bản băm: TỪ CHỐI 401\nNẾU nv bị khóa: TỪ CHỐI 403\ntạo mã phiên ngẫu nhiên, lưu kèm vai trò và giờ hết hạn", "401 “Sai tên đăng nhập hoặc mật khẩu”\n403 “Tài khoản đã bị khóa”")
+XL(2, "Mở bàn, hủy mở bàn", "xl02.png", "Mã bàn (mở) hoặc mã hóa đơn (hủy)", "Hóa đơn đang phục vụ, hoặc xác nhận đã hủy", "Đã đăng nhập vai trò Phục vụ, Thu ngân hoặc Quản lý", "Mở: bàn Có khách, có một hóa đơn mới. Hủy: hóa đơn Đã hủy, bàn Trống",
+   "MỞ: NẾU bàn không trống: TỪ CHỐI 409\n    tạo hóa đơn (bàn, người mở, giờ vào); bàn = Có khách\nHỦY: NẾU hóa đơn đã có món: TỪ CHỐI 409\n    hóa đơn = Đã hủy; bàn = Trống", "409 “Bàn 1 đang có khách”\n409 “Bàn đã gọi món, không hủy được”")
+XL(3, "Gọi món, xóa món", "xl03.png", "Mã hóa đơn, mã món, số lượng, ghi chú; hoặc mã chi tiết cần xóa", "Hóa đơn và tạm tính mới", "Hóa đơn đang phục vụ", "Có thêm chi tiết Chờ làm với giá đã chốt; hoặc bớt một chi tiết",
+   "GỌI: NẾU số lượng < 1 HOẶC > 50: TỪ CHỐI 400\n    NẾU món ngừng bán: TỪ CHỐI 400\n    thêm chi tiết (tên, đơn giá hiện tại, số lượng, Chờ làm)\nXÓA: NẾU trạng thái món khác Chờ làm: TỪ CHỐI 409; ngược lại xóa\ntạm tính = tổng (số lượng × đơn giá)", "400 “Số lượng từ 1 đến 50”; 400 “Lẩu thái đã ngừng bán”\n409 “Phở bò bếp đã làm, không xóa được”; 409 “Hóa đơn đã đóng”")
+XL(4, "Đổi trạng thái món", "xl04.png", "Mã chi tiết, trạng thái mới", "Món đã cập nhật", "Hóa đơn chứa món đang phục vụ", "Món mang trạng thái mới",
+   "thứ tự: Chờ làm = 0, Đang làm = 1, Đã xong = 2\nNẾU hóa đơn đã đóng: TỪ CHỐI 409\nNẾU thứ tự mới ≤ thứ tự cũ: TỪ CHỐI 400\nghi trạng thái mới", "400 “Không thể chuyển Phở bò về trạng thái trước”\n409 “Hóa đơn đã đóng”")
+XL(5, "Tính tiền, thanh toán", "xl05.png", "Mã hóa đơn, % giảm giá, hình thức, thu ngân", "Hóa đơn đã thanh toán để in", "Đã đăng nhập vai trò Thu ngân hoặc Quản lý", "Hóa đơn Đã thanh toán, đủ các khoản tiền và giờ ra; bàn Trống",
+   "NẾU hình thức không thuộc danh sách: TỪ CHỐI 400\nNẾU hóa đơn đã đóng: TỪ CHỐI 409\nNẾU không có món: TỪ CHỐI 400\nNẾU còn món chưa xong: TỪ CHỐI 409\nNẾU giảm < 0 HOẶC giảm > 50: TỪ CHỐI 400\ntínhtiền theo CT2–CT5, ghi hóa đơn, bàn = Trống\n(toàn bộ nằm trong một giao dịch CSDL)".replace("tínhtiền", "tính tiền"), "400 “Giảm giá từ 0 đến 50%”; 400 “Hóa đơn chưa có món nào”\n409 “Còn 2 món bếp chưa làm xong, chưa thanh toán được”\n409 “Hóa đơn đã đóng”")
+XL(6, "Nhận kết quả VNPay", "xl06.png", "Các tham số vnp_ và chữ ký", "Mã phản hồi theo đặc tả IPN của VNPay [6]", "Giao dịch đã được tạo khi thu ngân chọn VNPay", "Thành công: giao dịch Thành công, hóa đơn Đã thanh toán. Thất bại: hóa đơn giữ nguyên",
+   "NẾU chữ ký HMAC-SHA512 sai: trả 97\nNẾU không có giao dịch: trả 01\nNẾU số tiền lệch: trả 04\nNẾU giao dịch đã ghi nhận: trả 02\nNẾU VNPay báo thất bại: giao dịch = Thất bại, trả 00\nNẾU hóa đơn đã đóng hoặc đã đổi: giao dịch = Thất bại, trả 00, báo Quản lý hoàn tiền\nngược lại ghi nhận như XL-05, trả 00", "97 “Chữ ký không hợp lệ, không ghi nhận kết quả.”\n04 “Số tiền không khớp với giao dịch.”\n02 “Giao dịch đã được ghi nhận trước đó.”")
+XL(7, "Báo cáo doanh thu", "xl07.png", "Từ ngày, đến ngày", "Tổng, số hóa đơn, trung bình, doanh thu từng ngày, 5 món bán chạy", "Đã đăng nhập vai trò Quản lý", "Dữ liệu không đổi",
+   "NẾU từ ngày > đến ngày: TỪ CHỐI 400\nNẾU dài quá 366 ngày: TỪ CHỐI 400\ntạo dòng 0 đồng cho mọi ngày trong khoảng\nVỚI MỖI hóa đơn đã thanh toán có giờ ra trong khoảng: cộng vào ngày, cộng số phần từng món\nxếp món theo số phần giảm dần, bằng nhau thì theo doanh thu, lấy 5", "400 “Từ ngày phải trước hoặc bằng đến ngày”\n400 “Chỉ xem tối đa 366 ngày”")
+# ================= CHUONG 4 =================
+KQ = json.load(open(os.path.join(GOC, "ket_qua_test.json"), encoding="utf-8")); TCJ = {x["ma"]: x for x in KQ["tc"]}; assert all(x["dat"] for x in KQ["tc"])
+H1("CHƯƠNG 4. CÀI ĐẶT, THỬ NGHIỆM VÀ PHÁT HÀNH")
+H2("4.1. Cài đặt")
+H3("4.1.1. Môi trường và tổ chức mã nguồn")
+BANG("Bảng 4.1. Môi trường phát triển", ["Phần", "Công nghệ, phiên bản"], [("Backend", "Java 21, Spring Boot 4.1, Spring Data JPA, Maven Wrapper"), ("Frontend", "React 18, Vite 4.5, Material UI 9, Node.js 20"), ("CSDL", "MySQL 8; H2 trong bộ nhớ khi chạy thử và kiểm thử"), ("Kiểm thử", "JUnit, Mockito, MockMvc, PIT"), ("Triển khai", "Docker Compose, nginx, GitHub Actions, GitHub Codespaces")], [3, 12.5])
 CODE('''nhom10-quan-ly-nha-hang/
-|-- backend/                  Spring Boot (Java 21)
-|   |-- src/main/java/com/nhom10/nhahang/
-|   |   |-- auth/             dang nhap, token, @YeuCauVaiTro
-|   |   |-- chatbot/          ChatbotController, ChatbotService
-|   |   |-- controller/       11 REST controller
-|   |   |-- service/          quy tac nghiep vu
-|   |   |-- repository/       Spring Data JPA
-|   |   |-- entity/           7 bang + enum trang thai, vai tro
-|   |   `-- config/           du lieu mau, cau hinh web
-|   `-- src/test/java/        57 ca kiem thu JUnit
-|-- frontend/                 React 18 + Vite
-|   `-- src/pages/            10 trang giao dien
-|-- docs/database/            script tao CSDL MySQL
-|-- .devcontainer/            cau hinh GitHub Codespaces
-`-- README.md                 huong dan chay tung buoc''')
-P("")
+|-- .github/workflows/ci.yml   pipeline CI/CD
+|-- backend/                   Dockerfile, pom.xml
+|   |-- src/main/java/.../     auth, chatbot, controller, service, entity...
+|   `-- src/test/java/.../     api, auth, chatbot, service
+|-- frontend/                  Dockerfile, nginx.conf
+|   `-- src/                   pages, components
+|-- docs/                      ai, bao-cao, database
+|-- scripts/kiem-tra-nhanh.sh  goi thu he thong sau khi dung
+|-- docker-compose.yml, CHANGELOG.md, README.md''')
+P("Quy ước mã: tên lớp, hàm, biến theo thuật ngữ nghiệp vụ tiếng Việt không dấu (HoaDon, moBan); quy tắc nghiệp vụ chỉ đặt ở Service; lỗi nghiệp vụ ném LoiNghiepVu kèm câu thông báo; tiền dùng BigDecimal. Frontend được kiểm bằng ESLint.").paragraph_format.space_before = Pt(6)
+H3("4.1.2. Git, CI/CD và Docker")
+P("Mỗi issue làm trên một nhánh feature/KAN-xx, mở pull request vào develop, sau đó phát hành từ develop sang main.")
+HINH("sd_quy_trinh_git.png", "Hình 4.1. Quy trình đưa một thay đổi vào sản phẩm", 14)
+P("Từ #37, mỗi pull request được pipeline kiểm tra tự động. Các pull request được gộp mà chưa có lượt duyệt (Approve) của thành viên khác trên GitHub; nhóm ghi nhận đây là khuyết điểm ở mục 5.2.")
+BANG("Bảng 4.2. Các pull request hoàn thiện bản phát hành", ["PR", "Nội dung", "Người mở"], [
+    ("#35", "Test API, test khóa hành vi, thử đột biến", "Thuần"), ("#36", "Docker Compose", "Thuần"),
+    ("#37", "Pipeline CI/CD", "Thuần"), ("#38", "CHANGELOG, phiên bản, khai báo AI", "Thuần")], [2, 10, 3.5])
+P("Pipeline chạy bằng GitHub Actions [7] trên mỗi pull request, gồm ba công việc: Backend và Frontend chạy song song, đạt cả hai thì chạy Docker. Công việc thứ tư chỉ chạy khi có thẻ phiên bản:")
+B([("Backend: ", "kiểm thử đơn vị, kiểm thử API, thử đột biến."), ("Frontend: ", "kiểm tra mã bằng ESLint, build."), ("Docker: ", "dựng cả hệ thống bằng Docker Compose rồi gọi thử 5 bước."), ("Phát hành: ", "đưa ảnh Docker lên GitHub Container Registry, tạo bản phát hành.")])
+P("Lần chạy đầu tiên trên pull request #37 đạt cả ba công việc trong 2 phút 26 giây: https://github.com/ThuanTOM/nhom10-quan-ly-nha-hang/actions/runs/51492193952")
+P("Dựng sản phẩm trên máy khác bằng Docker [8], sau đó mở http://localhost:5173:")
+CODE('''git clone https://github.com/ThuanTOM/nhom10-quan-ly-nha-hang.git
+cd nhom10-quan-ly-nha-hang
+docker compose up -d --build     # dung va chay
+docker compose logs -f backend   # xem nhat ky
+docker compose down              # dung, giu du lieu''')
+H3("4.1.3. Tình trạng cài đặt các chức năng").paragraph_format.space_before = Pt(10)
+BANG("Bảng 4.3. Tình trạng cài đặt", ["Stt", "Chức năng", "Mức độ hoàn thành", "Ý nghĩa"], [
+    ("1", "REQ-01 Đăng nhập, phân quyền", "100%", "Mỗi vai trò chỉ dùng được việc của mình"), ("2", "REQ-02 Sơ đồ bàn, mở bàn", "100%", "Biết ngay bàn trống, không mở trùng"),
+    ("3", "REQ-03 Gọi món", "100%", "Món xuống bếp không cần phiếu giấy"), ("4", "REQ-04 Màn hình bếp", "100%", "Làm đúng thứ tự gọi, có cảnh báo trễ"),
+    ("5", "REQ-05 Thanh toán", "100%", "Tính tiền tự động, chặn khi bếp chưa xong"), ("6", "REQ-06 Báo cáo doanh thu", "100%", "Có số liệu ngay trong ngày"),
+    ("7", "REQ-07 Quản lý khu vực, bàn", "100%", "Tự cập nhật sơ đồ bàn"), ("8", "REQ-08 Quản lý thực đơn", "100%", "Đổi giá không làm sai hóa đơn cũ"),
+    ("9", "REQ-09 Quản lý nhân viên", "100%", "Khóa tài khoản có hiệu lực ngay"), ("10", "REQ-10 Thanh toán VNPay", "Đủ luồng trên sandbox", "Chưa có hợp đồng nên chưa nhận tiền thật, chưa có hoàn tiền"),
+    ("11", "REQ-11 Chatbot", "100%", "Trả lời theo mẫu câu đã định nghĩa")], [1, 5, 3.4, 6.1])
 
-H2("5.3. Dữ liệu mẫu")
-P("Khi khởi động, backend tự tạo dữ liệu mẫu nếu CSDL còn trống: 3 khu vực (Tầng trệt, Sân vườn, Phòng VIP), "
-  "12 bàn, 7 món ăn và 4 tài khoản tương ứng 4 vai trò. Các tài khoản mẫu dùng chung mật khẩu thử nghiệm "
-  "được ghi trong README, chỉ dùng cho môi trường demo.")
-BANG("Bảng 5.2. Tài khoản mẫu", ["Tên đăng nhập", "Họ tên", "Vai trò"], [
-    ("quanly", "Nguyễn Văn Quản", "Quản lý"), ("thungan", "Trần Thị Thu", "Thu ngân"),
-    ("phucvu", "Lê Văn Phục", "Phục vụ"), ("bep", "Phạm Văn Bếp", "Bếp")], [4.5, 6, 5])
+H2("4.2. Thử nghiệm")
+H3("4.2.1. Kế hoạch kiểm thử")
+P("Phạm vi là 11 yêu cầu ở Bảng 1.5. Phần rủi ro cao được thử trước: tính tiền, VNPay, phân quyền, chuyển trạng thái.")
+BANG("Bảng 4.4. Các mức kiểm thử", ["Mức", "Cách làm", "Số lượng", "Khi nào chạy"], [
+    ("Đơn vị và tích hợp Service", "JUnit cho từng quy tắc, có dùng H2", "72 ca", "Mỗi pull request"),
+    ("API tự động", "MockMvc gọi qua HTTP, có kiểm tra phiên và vai trò", "6 ca", "Mỗi pull request"),
+    ("Hệ thống qua API", "Script gọi máy chủ đang chạy theo test case", f"{len(TCJ)} ca", "Trước khi phát hành"),
+    ("Khói (smoke)", "Dựng bằng Docker, gọi thử 5 bước", "5 bước", "Mỗi pull request"),
+    ("Giao diện", "Thao tác tay trên trình duyệt", "Các màn hình ở mục 4.2.5", "Trước khi phát hành")], [3.7, 5.6, 2.9, 3.3])
+P("Lần chạy ngày 24/12/2026: 78/78 ca tự động đạt (72 đơn vị và tích hợp, 6 API). Chưa có kiểm thử giao diện tự động và kiểm thử tải.")
+H3("4.2.2. Nội dung các bảng dữ liệu thử")
+P("Dữ liệu do lớp DuLieuMau nạp khi CSDL trống, toàn bộ là giả lập.")
+BANG("Bảng 4.5. Dữ liệu thử của MonAn", ["maMon", "tenMon", "donGia", "conBan"], [("1", "Phở bò", "55.000", "Có"), ("2", "Cơm chiên hải sản", "65.000", "Có"), ("3", "Gỏi cuốn tôm thịt", "45.000", "Có"), ("4", "Bò lúc lắc", "120.000", "Có"), ("5", "Trà đá", "5.000", "Có"), ("6", "Nước cam", "30.000", "Có"), ("7", "Lẩu thái", "250.000", "Không")], [2.2, 6, 3.5, 3])
+BANG("Bảng 4.6. Dữ liệu thử của Ban (trích 6 trong 12 dòng)", ["maBan", "tenBan", "soGhe", "Khu vực", "trangThai"], [("1", "Bàn 1", "4", "Tầng trệt", "TRONG"), ("2", "Bàn 2", "4", "Tầng trệt", "TRONG"), ("7", "Bàn 7", "6", "Sân vườn", "TRONG"), ("8", "Bàn 8", "6", "Sân vườn", "TRONG"), ("11", "VIP 1", "10", "Phòng VIP", "TRONG"), ("12", "VIP 2", "12", "Phòng VIP", "TRONG")], [2, 3, 2, 4.5, 3.2])
+BANG("Bảng 4.7. Dữ liệu thử của NhanVien (chỉ có 4 dòng)", ["maNV", "tenDangNhap", "hoTen", "vaiTro", "hoatDong"], [("1", "quanly", "Nguyễn Văn Quản", "QUAN_LY", "Có"), ("2", "thungan", "Trần Thị Thu", "THU_NGAN", "Có"), ("3", "phucvu", "Lê Văn Phục", "PHUC_VU", "Có"), ("4", "bep", "Phạm Văn Bếp", "BEP", "Có")], [1.8, 3.2, 4.5, 3.2, 2.2])
+BANG("Bảng 4.8. Dữ liệu ChiTietHoaDon sinh ra khi chạy test case", ["Hóa đơn", "tenMon", "donGia", "soLuong", "ghiChu", "Thành tiền"], [("1", "Phở bò", "55.000", "2", "Ít hành", "110.000"), ("1", "Bò lúc lắc", "120.000", "1", "", "120.000"), ("1", "Trà đá (đã xóa ở TC-GM-05)", "5.000", "1", "", "5.000")], [1.8, 5, 2.2, 1.9, 2.2, 2.4])
+H3("4.2.3. Các test case đã chạy")
+# ma bao cao: (ma script, REQ, tien dieu kien, thao tac, mong doi, ket qua viet lai)
+TC = {
+ "TC-DN-01": ("AUTH-01", "REQ-01", "Tài khoản quanly hoạt động", "Đăng nhập đúng mật khẩu", "Vào được, có phiên", "200, nhận mã phiên"),
+ "TC-DN-02": ("AUTH-02", "REQ-01", "Tài khoản quanly hoạt động", "Đăng nhập sai mật khẩu", "Từ chối", None), "TC-DN-03": ("AUTH-03", "REQ-01", "Chưa đăng nhập", "Gọi API sơ đồ bàn", "Từ chối", None),
+ "TC-DN-04": ("AUTH-04", "REQ-01", "Đăng nhập phucvu", "Gọi API báo cáo", "Từ chối vì sai vai trò", None),
+ "TC-BAN-01": ("BAN-01", "REQ-02", "Dữ liệu mẫu", "Xem sơ đồ bàn", "Hiện đủ 12 bàn", "200, 12 bàn"), "TC-BAN-02": ("BAN-02", "REQ-02", "Bàn 1 trống", "Mở Bàn 1", "Có hóa đơn đang phục vụ", "200, DANG_PHUC_VU"),
+ "TC-BAN-03": ("BAN-03", "REQ-02", "Bàn 1 có khách", "Mở Bàn 1 lần nữa", "Từ chối", None), "TC-BAN-04": ("GM-04", "REQ-02", "Bàn 1 đã gọi món", "Hủy mở bàn", "Từ chối", None),
+ "TC-GM-01": ("GM-01", "REQ-03", "Bàn 1 đã mở", "Gọi 2 phở bò, ghi chú “Ít hành”", "Tạm tính 110.000", "200, tạm tính 110.000"), "TC-GM-02": ("GM-02", "REQ-03", "Lẩu thái ngừng bán", "Gọi 1 lẩu thái", "Từ chối", None),
+ "TC-GM-03": ("GM-03", "REQ-03", "Bàn 1 đã mở", "Gọi 51 phở bò", "Từ chối", None), "TC-GM-05": ("GM-05", "REQ-03", "Trà đá đang Chờ làm", "Xóa trà đá", "Tạm tính còn 230.000", "200, tạm tính 230.000"),
+ "TC-GM-06": ("GM-06", "REQ-03", "Phở bò đang làm", "Xóa phở bò", "Từ chối", None),
+ "TC-BEP-01": ("BEP-01", "REQ-04", "Gọi phở bò trước, bò lúc lắc sau", "Xem món chờ", "Phở bò đứng trước", "200, phở bò rồi bò lúc lắc"), "TC-BEP-02": ("BEP-02", "REQ-04", "Phở bò Chờ làm", "Bấm Bắt đầu làm", "Chuyển Đang làm", "200, DANG_LAM"),
+ "TC-BEP-03": ("BEP-03", "REQ-04", "Phở bò Đang làm", "Chuyển về Chờ làm", "Từ chối", None),
+ "TC-TT-01": ("TT-01", "REQ-05", "Còn 2 món chưa xong", "Thanh toán tiền mặt", "Từ chối", None), "TC-TT-02": ("TT-02", "REQ-05", "Tạm tính 230.000", "Giảm giá 10%", "Giảm 23.000, VAT 16.560, tổng 223.560", "200, đúng ba số"),
+ "TC-TT-03": ("TT-03", "REQ-05", "Tạm tính 230.000", "Giảm giá 60%", "Từ chối", None), "TC-TT-04": ("TT-04", "REQ-05", "Đăng nhập phucvu", "Thanh toán", "Từ chối vì sai vai trò", None),
+ "TC-TT-05": ("TT-05", "REQ-05", "Bếp đã xong hết", "Thanh toán tiền mặt, giảm 10%", "Tổng 223.560, bàn về trống", "200, tổng 223.560, bàn TRONG"), "TC-TT-06": ("TT-06", "REQ-05", "Hóa đơn đã thanh toán", "Thanh toán lần nữa", "Từ chối", None),
+ "TC-BC-01": ("BC-01", "REQ-06", "Có 1 hóa đơn 223.560", "Xem báo cáo hôm nay", "1 hóa đơn, 223.560", "200, 1 hóa đơn, 223.560"), "TC-BC-02": ("BC-02", "REQ-06", "Đăng nhập quanly", "Từ ngày sau đến ngày", "Từ chối", None),
+ "TC-DM-01": ("DM-01", "REQ-07", "Tầng trệt còn bàn", "Xóa Tầng trệt", "Từ chối", None), "TC-DM-02": ("DM-02", "REQ-08", "Đã có Phở bò", "Thêm món “phở BÒ”", "Từ chối vì trùng tên", None),
+ "TC-NV-01": ("DM-03", "REQ-09", "Đăng nhập quanly", "Tự khóa tài khoản mình", "Từ chối", None), "TC-NV-02": ("DM-04", "REQ-09", "phucvu đang có phiên", "Khóa phucvu, dùng tiếp phiên cũ rồi đăng nhập lại", "Cả hai bị từ chối", "401 với phiên cũ; 403 “Tài khoản đã bị khóa”"),
+ "TC-NV-03": ("NV-00", "REQ-09", "Đăng nhập quanly", "Xem danh sách nhân viên", "Không lộ mật khẩu băm", "200, không có trường mật khẩu"),
+ "TC-VNP-01": ("VNP-01", "REQ-10", "Máy chủ chưa có khóa VNPay", "Chọn VNPay", "Từ chối, nêu lý do", "503 “Chưa cấu hình VNPay…”"), "TC-CB-01": ("CB-01", "REQ-11", "Đăng nhập thungan", "Hỏi “giá phở bò”", "Trả lời giá", "200, “Phở bò giá 55.000 đ, đang bán.”")}
+assert sorted(v[0] for v in TC.values()) == sorted(TCJ)
+def dong_tc(m): s, r, t, d, mm, k = TC[m]; j = TCJ[s]; return (m, r, t, d, mm, "Đạt. " + (k or f"{j['http']} “{j['ghi']}”"))
+CHINH = ["TC-DN-02", "TC-DN-04", "TC-BAN-03", "TC-GM-01", "TC-GM-02", "TC-GM-06", "TC-BEP-01", "TC-BEP-03", "TC-TT-01", "TC-TT-02", "TC-TT-03", "TC-TT-05", "TC-BC-01", "TC-NV-02"]
+COT = ["Mã", "Yêu cầu", "Tiền điều kiện", "Dữ liệu và thao tác", "Kết quả mong đợi", "Kết quả thực tế"]; RC = [2.35, 1.95, 2.6, 2.75, 2.55, 3.5]
+P(f"Script gọi API của một máy chủ mới dựng, chạy ngày 24/12/2026, {len(TC)}/{len(TC)} ca đạt. Bảng 4.9 trích 14 ca; các ca còn lại ở Phụ lục B. Số ở cột cuối là mã HTTP và câu thông báo máy chủ trả về.")
+BANG("Bảng 4.9. Các test case tiêu biểu", COT, [dong_tc(m) for m in CHINH], RC)
+P("Các trường hợp VNPay sai chữ ký, sai số tiền và gửi lặp được kiểm bằng VnPayServiceTest (7 ca), chạy tự động trong pipeline.")
+H3("4.2.4. Báo cáo lỗi")
+BANG("Bảng 4.10. Các lỗi đã ghi nhận", ["Mã", "Mô tả, cách tái hiện", "Nguyên nhân", "Cách xử lý", "Tình trạng"], [
+    ("KAN-43", "Màn hình gọi món: ô nhập Ghi chú dài quá khung, đẩy nút gọi món ra ngoài", "Hàng công cụ dùng flex nhưng ô nhập không co lại", "Cho ô nhập co theo khung trong App.css; đã xem ở 1440 px và 800 px", "Đã đóng"),
+    ("KAN-44", "Chữ trên mọi nút bị viết hoa", "Mặc định của Material UI", "Đặt textTransform: none trong theme", "Đã đóng"),
+    ("KAN-45", "Mở cổng 5173 trên Codespaces báo lỗi 502", "Nhiều khả năng do cổng được chuyển tiếp trước khi Vite chạy xong", "Dừng rồi thêm lại cổng 5173; ghi vào mục xử lý lỗi của README", "Đã đóng"),
+    ("KAN-46", "Nút Xóa trong bảng gọi món bị che", "Bảng rộng hơn khung sau khi đổi giao diện", "Sửa CSS bảng gọi món, pull request #29", "Đã sửa"),
+    ("Chưa tạo issue", "Màn hình thấp: nút chatbot nổi che nút ở góc phải dưới", "Nút nổi có vị trí cố định", "Chưa sửa; tạm thời cuộn trang", "Còn mở")], [1.9, 4.6, 3.6, 3.7, 1.8])
+H3("4.2.5. Màn hình và báo biểu")
+P("Ảnh chụp ngày 23/12/2026 trên bản chạy thử, dữ liệu giả lập ở mục 4.2.2. Dưới mỗi ảnh là số liệu đã dùng.")
+def CHUP(n, f, ten, so, r=12.5): HINH(f, f"Hình 4.{n}. {ten}", r); doc.paragraphs[-1].paragraph_format.keep_with_next = True; P(so, bold_head="Số liệu: ", indent=False)
+CHUP(2, "01_dang_nhap.jpg", "MH-01 Đăng nhập", "tài khoản mẫu, chưa đăng nhập.", 11)
+CHUP(3, "02_so_do_ban.jpg", "MH-03 Sơ đồ bàn", "12 bàn mẫu; Bàn 1, 5, 7 có khách, tạm tính 190.000 đ, 230.000 đ và 250.000 đ (CT2).")
+CHUP(4, "03_goi_mon.jpg", "MH-04 Gọi món", "Bàn 1, hóa đơn #1: 2 phở bò (ghi chú “Ít cay”), 1 cơm chiên hải sản, 3 trà đá; tạm tính 190.000 đ. Nút Xóa cuối bảng bị nút chatbot che, là lỗi còn mở ở Bảng 4.10.")
+CHUP(5, "04_bep.jpg", "MH-05 Bếp", "3 món của Bàn 1 đang chờ; 2 món của Bàn 7 đang làm. Món chờ từ 15 phút sẽ có nhãn Trễ.")
+CHUP(6, "06_thanh_toan.jpg", "MH-06 Thanh toán", "Bàn 5, tạm tính 230.000 đ, giảm 0%, VAT 18.400 đ, tổng 248.400 đ.")
+CHUP(7, "14_vnpay_sandbox.png", "MH-07 Kết quả VNPay", "hóa đơn #4 của Bàn 7, tạm tính 250.000 đ, VAT 20.000 đ, tổng 270.000 đ, trả bằng thẻ thử của VNPay.", 9)
+CHUP(8, "05_bao_cao.jpg", "MH-08 Báo cáo doanh thu", "từ 17/12 đến 23/12/2026 có 1 hóa đơn đã thanh toán, doanh thu 277.020 đ.")
+CHUP(9, "08_thuc_don.jpg", "MH-10 Quản lý thực đơn", "7 món ở Bảng 4.5.", 11)
+P("Ảnh của Tổng quan, Quản lý bàn, Nhân viên và Chatbot nằm ở Phụ lục C.")
 
-H2("5.4. Giao diện và chức năng")
-H3("5.4.1. Đăng nhập")
-P("Màn hình đăng nhập là trang đầu tiên. Sau khi đăng nhập, hệ thống lưu token và chỉ hiển thị các mục "
-  "menu đúng với vai trò của tài khoản; bấm nút “Đăng xuất” ở góc phải trên để thoát.")
-HINH("01_dang_nhap.jpg", "Hình 5.1. Màn hình đăng nhập")
-H3("5.4.2. Tổng quan")
-P("Quản lý đăng nhập sẽ vào trang Tổng quan. Trang gom số liệu 7 ngày gần nhất: doanh thu, số hóa đơn đã thanh "
-  "toán, số bàn đang hoạt động, số món đang bán, biểu đồ doanh thu theo ngày, đơn đang mở, món bán chạy và các "
-  "lối tắt thao tác nhanh.")
-HINH("16_tong_quan.jpg", "Hình 5.2. Trang Tổng quan dành cho Quản lý")
-H3("5.4.3. Sơ đồ bàn")
-P("Sơ đồ bàn chia theo khu vực. Bàn có khách được tô nền và viền cam, kèm tạm tính và số món đang chờ "
-  "bếp; bàn trống giữ nền tối. Menu bên trái của tài khoản Quản lý hiện đủ ba nhóm.")
-HINH("02_so_do_ban.jpg", "Hình 5.3. Sơ đồ bàn theo khu vực")
-H3("5.4.4. Gọi món")
-P("Chọn một bàn có khách, khung bên phải hiện chi tiết hóa đơn: chọn món, số lượng, ghi chú rồi bấm “Gọi món”. "
-  "Mỗi món hiện trạng thái bếp; món đang “Chờ làm” có nút Xóa. Tạm tính cập nhật ngay sau mỗi thao tác.")
-HINH("03_goi_mon.jpg", "Hình 5.4. Gọi món cho bàn 1, ghi chú “Ít cay”")
-H3("5.4.5. Màn hình bếp")
-P("Bếp thấy hai cột Chờ làm và Đang làm, món xếp theo giờ gọi, có tên bàn và ghi chú nổi bật. Trang tự làm mới "
-  "mỗi 5 giây; món chờ từ 15 phút trở lên được tô màu và gắn nhãn “Trễ”.")
-HINH("04_bep.jpg", "Hình 5.5. Màn hình bếp")
-H3("5.4.6. Thanh toán")
-P("Khi mọi món đã xong, thu ngân bấm “Thanh toán”. Hộp thoại hiển thị hóa đơn chi tiết, tạm tính, giảm giá, "
-  "VAT 8% và tổng cộng; thu ngân chọn hình thức rồi xác nhận và in hóa đơn. Nếu bếp chưa làm xong, hệ thống "
-  "báo lỗi và không cho thanh toán.")
-HINH("06_thanh_toan.jpg", "Hình 5.6. Hộp thoại thanh toán hóa đơn bàn 5")
-H3("5.4.7. Thanh toán qua VNPay")
-P("Chọn hình thức VNPay, hệ thống tạo giao dịch và chuyển sang cổng VNPay sandbox. Khách nhập thẻ thử nghiệm "
-  "của VNPay; kết quả được kiểm chữ ký và số tiền trước khi ghi nhận hóa đơn.")
-HINH("15_vnpay_chon.jpg", "Hình 5.7. Chọn thanh toán qua VNPay", 12)
-HINH("14_vnpay_sandbox.png", "Hình 5.8. Kết quả thanh toán thử hóa đơn bàn 7 qua VNPay sandbox", 12)
-H3("5.4.8. Báo cáo doanh thu")
-P("Quản lý chọn khoảng ngày để xem tổng doanh thu, số hóa đơn, trung bình mỗi hóa đơn, biểu đồ doanh thu "
-  "theo ngày, bảng chi tiết từng ngày và danh sách món bán chạy.")
-HINH("05_bao_cao.jpg", "Hình 5.9. Báo cáo doanh thu")
-H3("5.4.9. Quản lý bàn, thực đơn, nhân viên")
-P("Các trang quản trị chỉ dành cho Quản lý. Trang Quản lý bàn cho phép thêm, xóa khu vực, thêm, sửa, xóa bàn "
-  "và lọc theo khu vực; hệ thống chặn xóa bàn đang có khách.")
-HINH("07_quan_ly_ban.jpg", "Hình 5.10. Quản lý khu vực và bàn")
-P("Trang Thực đơn cho phép thêm món, sửa giá, tìm và lọc món, gạt công tắc để ngừng bán hoặc bán lại. Món đã từng được gọi thì chỉ chuyển "
-  "sang ngừng bán, không xóa hẳn để giữ đúng lịch sử hóa đơn.")
-HINH("08_thuc_don.jpg", "Hình 5.11. Quản lý thực đơn")
-P("Trang Nhân viên cho phép tạo tài khoản, đổi vai trò, khóa/mở khóa và đặt lại mật khẩu. Tài khoản đang "
-  "đăng nhập được đánh dấu “(bạn)” và không có nút Khóa để tránh tự khóa mình.")
-HINH("09_nhan_vien.jpg", "Hình 5.12. Quản lý nhân viên", 13)
-H3("5.4.10. Chatbot hỗ trợ nhân viên")
-P("Chatbot do nhóm tự viết theo luật, hiểu câu hỏi tiếng Việt có dấu hoặc không dấu, trả lời bằng dữ liệu "
-  "thật của hệ thống và tôn trọng phân quyền (chỉ Quản lý hỏi được doanh thu). Có các nút gợi ý câu hỏi theo "
-  "vai trò; gõ “giúp” để xem bot làm được gì.")
-HINH("10_chatbot.jpg", "Hình 5.13. Chatbot trả lời bàn trống, giá món và doanh thu hôm nay", 13)
+H2("4.3. Phát hành và bảo trì")
+H3("4.3.1. Bản phát hành")
+P("Phiên bản đánh số CHÍNH.PHỤ.VÁ theo Semantic Versioning [9]. Bản nộp mang số 1.0.0; khi phát hành, nhánh main được gắn thẻ v1.0.0. Nội dung thay đổi ghi trong CHANGELOG.md.")
+BANG("Bảng 4.11. Danh sách thành phần cấu hình", ["Thành phần", "Vị trí", "Kiểm soát phiên bản"], [
+    ("Mã nguồn", "backend/, frontend/", "Git, version 1.0.0 trong pom.xml và package.json"), ("Thư viện", "pom.xml, package-lock.json", "Khóa phiên bản trong tệp"),
+    ("Môi trường chạy", "Dockerfile, docker-compose.yml, nginx.conf", "Git, ảnh nền ghi rõ phiên bản"), ("Pipeline", ".github/workflows/ci.yml", "Git"),
+    ("CSDL", "docs/database/, lớp thực thể", "Git; bảng do Hibernate tạo"), ("Tài liệu", "README.md, CHANGELOG.md, docs/", "Git"),
+    ("Khóa VNPay, mật khẩu CSDL thật", "Biến môi trường trên máy chạy", "Không đưa vào Git")], [4, 6, 5.5])
+H3("4.3.2. Kế hoạch bảo trì")
+P("Kế hoạch áp dụng nếu phần mềm được dùng tại một nhà hàng, giờ mở cửa 9:00–22:00.")
+BANG("Bảng 4.12. Các loại bảo trì", ["Loại", "Việc cụ thể", "Chu kỳ"], [
+    ("Sửa lỗi", "Tiếp nhận lỗi trên Jira, viết test tái hiện, sửa, phát hành bản VÁ", "Khi có lỗi"),
+    ("Thích nghi", "Cập nhật Java, Spring Boot, thư viện frontend; theo dõi thay đổi thuế suất và đặc tả VNPay", "Mỗi quý, hoặc khi có quy định mới"),
+    ("Hoàn thiện", "Thêm chức năng ở mục 5.3, phát hành bản PHỤ", "Theo sprint"),
+    ("Phòng ngừa", "Sao lưu MySQL, thử khôi phục, xem nhật ký lỗi, chạy lại thử đột biến", "Sao lưu mỗi ngày; thử khôi phục mỗi tháng")], [2.5, 9, 4])
+BANG("Bảng 4.13. Mức ưu tiên và thời hạn xử lý", ["Mức", "Ví dụ", "Phản hồi", "Xử lý xong"], [
+    ("1 – Khẩn cấp", "Không gọi món hoặc không thanh toán được; tính sai tiền", "30 phút trong giờ mở cửa", "4 giờ"),
+    ("2 – Cao", "VNPay không ghi nhận, báo cáo sai số", "2 giờ", "1 ngày"), ("3 – Trung bình", "Màn hình hiện sai, có cách làm khác", "1 ngày", "1 tuần"),
+    ("4 – Thấp", "Lỗi trình bày, đề nghị cải tiến", "3 ngày", "Sprint kế tiếp")], [2.8, 6.4, 3.4, 2.9])
+P("Khi có sự cố mức 1, nhà hàng ghi phiếu giấy theo mẫu MB1 để không gián đoạn phục vụ. Nếu bản mới gây lỗi, chạy lại ảnh Docker của phiên bản trước. Người chịu trách nhiệm: trưởng nhóm nhận và phân loại lỗi, lập trình viên sửa, một người khác duyệt pull request.")
+H3("4.3.3. Phân tích tác động")
+P("Thay đổi giả định: mỗi món có thuế suất riêng (ví dụ đồ ăn 8%, đồ uống có cồn 10%) thay cho một mức 8% chung.")
+BANG("Bảng 4.14. Tác động của thay đổi thuế suất theo món", ["Mặt", "Ảnh hưởng", "Mức"], [
+    ("Yêu cầu", "Sửa CT4: VAT tính theo từng món rồi cộng; cần quy định cách chia tiền giảm cho từng món; REQ-05, REQ-08 đổi", "Lớn"),
+    ("Mã nguồn", "ThanhToanService.tinhTien nhận danh sách món thay vì một số tạm tính; MonAn, ChiTietHoaDon thêm thueSuat; VnPayService dùng lại nên phải kiểm theo", "Lớn"),
+    ("Kiểm thử", "Sửa 15 test khóa hành vi, thêm ca hóa đơn trộn hai mức thuế; TC-TT-02, TC-TT-05 giữ nguyên vì chỉ có món 8%", "Vừa"),
+    ("Dữ liệu", "Thêm cột thueSuat, gán 8 cho món và hóa đơn cũ; hóa đơn cũ giữ nguyên tiền đã ghi", "Vừa"),
+    ("Tài liệu, giao diện", "MH-06 và hóa đơn in tách VAT theo mức; MH-10 thêm ô thuế suất; sửa README, CHANGELOG", "Vừa"),
+    ("Vận hành", "Sao lưu trước khi nâng cấp, cập nhật ngoài giờ mở cửa, phát hành 1.1.0", "Nhỏ")], [2.8, 10.9, 1.8])
+H3("4.3.4. Test khóa hành vi")
+P("Tệp TinhTienKhoaHanhViTest.java ghi lại hành vi hiện tại của phần tính tiền bằng 15 ca: các mức giảm 0%, 10%, 50%, làm tròn, hóa đơn trống, bếp chưa xong, hình thức sai và trạng thái sau thanh toán. Ai sửa làm đổi kết quả thì test báo ngay.")
+P("Thử đột biến bằng PIT [10] cố ý sửa sai mã nguồn rồi xem test có phát hiện không:")
+BANG("Bảng 4.15. Kết quả thử đột biến trên ThanhToanService", ["Bộ test", "Đột biến bị phát hiện", "Tỷ lệ", "Dòng mã được chạy"], [("ThanhToanServiceTest (cũ)", "21/33", "64%", "39/43"), ("TinhTienKhoaHanhViTest (mới)", "33/33", "100%", "43/43")], [5.5, 4, 2.5, 3.5])
+P("Bộ cũ chạy qua gần hết dòng mã nhưng bỏ lọt 12 đột biến. Như vậy tỷ lệ dòng được chạy cao chưa đủ để kết luận bộ test tốt. Pipeline đặt ngưỡng 90%, thấp hơn thì báo hỏng (NFR-06).")
 
-H2("5.5. Triển khai trên GitHub Codespaces")
-P("Thư mục .devcontainer cấu hình một máy ảo có sẵn Java 21, Node 20 và MySQL. Khi tạo Codespace, script tự "
-  "cài thư viện, khởi động backend và frontend; người dùng chỉ cần mở cổng 5173. Return URL của VNPay được "
-  "tính theo địa chỉ Codespace nên thanh toán thử vẫn quay về đúng trang. Nhờ vậy giảng viên và thành viên "
-  "có thể chạy thử sản phẩm chỉ với một trình duyệt.")
+# ================= CHUONG 5 =================
+H1("CHƯƠNG 5. TỔNG KẾT")
+H2("5.1. Các kết quả đã thực hiện")
+BANG("Bảng 5.1. Đối chiếu với danh sách yêu cầu", ["Yêu cầu", "Kết quả", "Bằng chứng"], [
+    ("REQ-01 đến REQ-06 (bắt buộc)", "Hoàn thành 6/6", "TC-DN, TC-BAN, TC-GM, TC-BEP, TC-TT, TC-BC"), ("REQ-07 đến REQ-09 (nên có)", "Hoàn thành 3/3", "TC-DM, TC-NV"),
+    ("REQ-10 (nên có)", "Hoàn thành trên sandbox", "VnPayServiceTest, Hình 4.7"), ("REQ-11 (có thể có)", "Hoàn thành", "TC-CB-01, ChatbotServiceTest"),
+    ("NFR-01", "Đạt: p95 27 ms", "Mục 3.1.2"), ("NFR-02, NFR-03", "Đạt", "TC-NV-02, VnPayServiceTest, TinhTienKhoaHanhViTest"),
+    ("NFR-04", "Đạt: chu kỳ 5 giây", "ManHinhBep.jsx"), ("NFR-05", "Đạt: 1 lệnh, 1 phút 24 giây trên GitHub Actions", "Pipeline ở mục 4.1.2"), ("NFR-06", "Đạt: 100%", "Bảng 4.15")], [5, 5, 5.5])
+H2("5.2. Đánh giá ưu, khuyết điểm")
+P("Ưu điểm:", indent=False)
+B(["Phủ trọn một lượt phục vụ từ mở bàn đến báo cáo, vì nhóm làm luồng chính trước rồi mới thêm chatbot và VNPay.",
+   "Phần tính tiền đáng tin cậy, vì quy tắc nằm ở một lớp duy nhất và có test khóa hành vi.",
+   "Dựng lại được trên máy khác bằng một lệnh, và pipeline kiểm tra điều này ở mỗi pull request."])
+P("Khuyết điểm:", indent=False)
+B(["Công việc phân bổ không đều: phần lớn mã nguồn do một thành viên làm. Nguyên nhân: nhóm không chia story nhỏ theo người từ sprint 1.",
+   "Chưa có rà soát chéo trên GitHub, và CI đến cuối dự án mới có. Nguyên nhân: nhóm ưu tiên chức năng, xem quy trình là việc làm sau.",
+   "Khởi động lại máy chủ thì mọi người phải đăng nhập lại. Nguyên nhân: phiên lưu trong bộ nhớ (Bảng 3.3).",
+   "Hiện trạng dựa trên nhà hàng giả định. Nguyên nhân: nhóm chưa khảo sát tại một nhà hàng thật.",
+   "Chưa có kiểm thử giao diện tự động và kiểm thử tải trên MySQL. Nguyên nhân: nhóm dành thời gian cho kiểm thử nghiệp vụ và API trước."])
+H2("5.3. Hướng mở rộng tương lai")
+B([("Gọi món bằng mã QR tại bàn: ", "khách tự chọn món, phục vụ chỉ xác nhận; dùng lại XL-03."), ("Quản lý kho: ", "định lượng nguyên liệu theo món, tự ngừng bán khi hết."), ("Hoàn tiền VNPay và lưu phiên ngoài bộ nhớ: ", "cần có trước khi dùng thật.")])
 
-# ---------------- CHUONG 6 ----------------
-H1("CHƯƠNG 6. KIỂM THỬ")
-H2("6.1. Chiến lược kiểm thử")
-B([("Kiểm thử đơn vị (tự động): ", "viết bằng JUnit 5 và Spring Boot Test cho tầng Service – nơi chứa quy tắc nghiệp vụ. Mỗi tiêu chí nghiệm thu của story có ít nhất một ca kiểm thử."),
-   ("Kiểm thử tích hợp API: ", "gọi thử các API bằng trình duyệt và script, kiểm tra mã trạng thái 200/400/401/403 và thông báo lỗi."),
-   ("Kiểm thử hệ thống / nghiệm thu: ", "BA chạy các kịch bản trên giao diện theo đúng vai trò người dùng."),
-   ("Kiểm thử build: ", "trước khi gộp Pull Request phải chạy được mvn test và npm run build.")])
-
-H2("6.2. Kết quả kiểm thử tự động")
-BANG("Bảng 6.1. Số ca kiểm thử tự động theo module", ["Lớp kiểm thử", "Chức năng", "Số ca"], [
-    ("AuthServiceTest", "Đăng nhập, khóa tài khoản, đăng xuất", "4"),
-    ("BanServiceTest", "Khu vực và bàn", "5"),
-    ("GoiMonServiceTest", "Mở bàn, gọi món, xóa món, hủy bàn", "7"),
-    ("BepServiceTest", "Màn hình bếp, trạng thái món", "4"),
-    ("ThanhToanServiceTest", "Tính tiền, giảm giá, VAT, chặn thanh toán", "6"),
-    ("BaoCaoServiceTest", "Doanh thu, món bán chạy", "3"),
-    ("MonAnServiceTest", "Thực đơn", "6"),
-    ("NhanVienServiceTest", "Tài khoản, vai trò, khóa", "6"),
-    ("VnPayServiceTest", "Chữ ký, URL thanh toán, IPN, chống ghi nhận trùng", "7"),
-    ("ChatbotServiceTest", "Hiểu câu hỏi, trả lời theo quyền", "8"),
-    ("BackendApplicationTests", "Khởi động ứng dụng", "1"),
-    (("Tổng"), "", ("57")),
-], [5, 8.5, 2])
-P("Lần chạy kiểm thử ngày 21/12/2026 bằng lệnh mvnw test trên nhánh develop: 57/57 ca đạt, 0 lỗi, 0 ca bỏ qua (Tests run: 57, Failures: 0, Errors: 0, Skipped: 0). Các ca kiểm thử chạy trên CSDL H2 trong bộ nhớ nên độc lập với dữ liệu thật.")
-
-H2("6.3. Một số ca kiểm thử tiêu biểu")
-BANG("Bảng 6.2. Ca kiểm thử tiêu biểu", ["Mã", "Ca kiểm thử", "Dữ liệu / thao tác", "Kết quả mong đợi", "KQ"], [
-    ("TC01", "Đăng nhập đúng", "quanly / mật khẩu mẫu", "Nhận token, vai trò QUAN_LY", "Đạt"),
-    ("TC02", "Đăng nhập sai mật khẩu", "quanly / sai", "Báo lỗi, không có token", "Đạt"),
-    ("TC03", "Tài khoản bị khóa", "Khóa phucvu rồi đăng nhập", "Không đăng nhập được, phiên cũ bị hủy", "Đạt"),
-    ("TC04", "Mở bàn đang có khách", "Mở bàn 1 hai lần", "Lần 2 báo lỗi", "Đạt"),
-    ("TC05", "Gọi món ngừng bán", "Gọi “Lẩu thái” (ngừng bán)", "Báo lỗi, không thêm món", "Đạt"),
-    ("TC06", "Xóa món bếp đang làm", "Xóa món trạng thái DANG_LAM", "Báo lỗi", "Đạt"),
-    ("TC07", "Bếp chuyển ngược trạng thái", "DA_XONG → DANG_LAM", "Báo lỗi", "Đạt"),
-    ("TC08", "Tính tiền có giảm giá", "Tạm tính 230.000, giảm 10%", "Giảm 23.000; VAT 16.560; tổng 223.560", "Đạt"),
-    ("TC09", "Giảm giá quá giới hạn", "Giảm 60%", "Báo lỗi “tối đa 50%”", "Đạt"),
-    ("TC10", "Thanh toán khi bếp chưa xong", "Bàn còn món CHO_LAM", "Chặn thanh toán", "Đạt"),
-    ("TC11", "VNPay sai chữ ký", "Sửa tham số trả về", "Không ghi nhận hóa đơn", "Đạt"),
-    ("TC12", "VNPay gọi IPN hai lần", "Gửi lại cùng kết quả", "Chỉ ghi nhận một lần", "Đạt"),
-    ("TC13", "Phân quyền API", "Phục vụ gọi /api/bao-cao", "Trả 403", "Đạt"),
-], [1.3, 3.4, 3.9, 5.2, 1.7])
-
-H2("6.4. Lỗi phát hiện và xử lý")
-BANG("Bảng 6.3. Các lỗi đã ghi nhận trên Jira", ["Issue", "Mô tả lỗi", "Nguyên nhân", "Cách xử lý"], [
-    ("KAN-43", "Ghi chú dài làm tràn ô trong bảng gọi món", "Bố cục bảng mới sau khi đổi giao diện", "Cho phép xuống dòng trong ô ghi chú"),
-    ("KAN-44", "Chữ trên nút bị viết hoa toàn bộ", "Mặc định của Material UI", "Đặt textTransform: none cho nút trong theme"),
-    ("KAN-45", "Codespaces báo lỗi 502 khi mở cổng 5173", "Mạng VPN trên máy người dùng chặn cổng chuyển tiếp của Codespaces", "Tắt VPN khi chạy thử; ghi vào mục Xử lý lỗi thường gặp của README"),
-], [1.8, 4.5, 4.6, 4.6])
-
-# ---------------- CHUONG 7 ----------------
-H1("CHƯƠNG 7. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN")
-H2("7.1. Kết quả đạt được")
-B(["Hoàn thành phần mềm quản lý nhà hàng chạy được, phủ đủ luồng nghiệp vụ: mở bàn – gọi món – bếp – thanh toán – báo cáo.",
-   "Phân quyền rõ ràng cho 4 vai trò, mật khẩu băm BCrypt, mọi API đều được kiểm tra token và vai trò.",
-   "Tích hợp thanh toán trực tuyến VNPay sandbox có kiểm chữ ký, kiểm số tiền và chống ghi nhận trùng.",
-   "Chatbot tự viết hỗ trợ nhân viên, không phụ thuộc dịch vụ AI trả phí.",
-   "57 ca kiểm thử tự động cho các quy tắc nghiệp vụ; README hướng dẫn chạy từng bước; chạy được trên Codespaces.",
-   "Áp dụng Scrum thực tế: 6 Epic, 36 issue, 3 sprint có story point; hơn 25 Pull Request đã gộp trên GitHub."])
-
-H2("7.2. Hạn chế")
-B(["Phiên đăng nhập lưu trong bộ nhớ máy chủ, khởi động lại backend thì người dùng phải đăng nhập lại; chưa hỗ trợ chạy nhiều máy chủ.",
-   "Màn hình bếp cập nhật bằng cách hỏi lại máy chủ mỗi 5 giây thay vì đẩy dữ liệu thời gian thực.",
-   "Chưa có kiểm thử tự động cho giao diện (end-to-end) và kiểm thử tải.",
-   "VNPay mới dùng môi trường sandbox; chưa có chức năng hoàn tiền.",
-   "Chưa quản lý kho nguyên liệu, đặt bàn trước và khách hàng thân thiết."])
-
-H2("7.3. Hướng phát triển")
-B(["Dùng WebSocket để màn hình bếp và sơ đồ bàn cập nhật tức thời.",
-   "Lưu phiên bằng JWT hoặc Redis để chạy được nhiều máy chủ.",
-   "Thêm đặt bàn trực tuyến, gọi món bằng mã QR tại bàn, tích điểm khách hàng.",
-   "Quản lý kho: định lượng nguyên liệu theo món, cảnh báo sắp hết.",
-   "Viết kiểm thử giao diện tự động và thiết lập CI chạy kiểm thử trên mỗi Pull Request.",
-   "Triển khai lên máy chủ thật (Docker) với tên miền và HTTPS."])
-
-H2("7.4. Bài học kinh nghiệm")
-P("Về kỹ thuật, nhóm học được cách chia tầng một ứng dụng Spring Boot, cách giữ quy tắc nghiệp vụ ở một chỗ để "
-  "dễ kiểm thử, cách xử lý tiền bằng BigDecimal, và cách tích hợp một cổng thanh toán có ký số.")
-P("Về quản lý dự án, nhóm thấy rõ giá trị của việc chia nhỏ công việc: mỗi story nhỏ, có tiêu chí nghiệm thu "
-  "và kiểm thử đi kèm giúp phát hiện lỗi sớm. Việc gắn mã issue vào nhánh, commit và Pull Request giúp truy "
-  "vết từ yêu cầu tới dòng mã. Ngoài ra, viết tài liệu hướng dẫn chạy ngay khi phát triển (thay vì để cuối kỳ) "
-  "giúp các thành viên tự chạy được dự án và giảm phụ thuộc vào một người.")
-
-# ---------------- TAI LIEU THAM KHAO ----------------
-p = doc.add_heading("TÀI LIỆU THAM KHẢO", 1)
-for i, t in enumerate([
-    "Ian Sommerville, Software Engineering, 10th Edition, Pearson, 2015.",
-    "Ken Schwaber, Jeff Sutherland, The Scrum Guide, 2020. https://scrumguides.org",
-    "Spring Boot Reference Documentation. https://docs.spring.io/spring-boot/",
-    "React Documentation. https://react.dev",
-    "Material UI Documentation. https://mui.com/material-ui/",
-    "VNPay, Tài liệu tích hợp cổng thanh toán VNPay (môi trường sandbox). https://sandbox.vnpayment.vn/apis/",
-    "Atlassian, Jira Software Documentation. https://support.atlassian.com/jira-software-cloud/",
-    "GitHub Docs – About pull requests; GitHub Codespaces. https://docs.github.com",
-], 1):
-    q = doc.add_paragraph(f"[{i}] {t}"); q.paragraph_format.first_line_indent = Cm(0)
-
-# ---------------- PHU LUC ----------------
-h = doc.add_heading("PHỤ LỤC. HƯỚNG DẪN CHẠY NHANH", 1); h.paragraph_format.page_break_before = False; h.paragraph_format.space_before = Pt(24)
-P("Mã nguồn: https://github.com/ThuanTOM/nhom10-quan-ly-nha-hang (chi tiết đầy đủ trong README.md).")
-B([("Cách 1 – Codespaces: ", "mở repo trên GitHub → Code → Codespaces → Create codespace on main → chờ 3–5 phút → mở cổng 5173."),
-   ("Cách 2 – Máy cá nhân: ", "cài Java 21, Node.js 18+, Git; clone repo; chạy backend bằng .\\mvnw.cmd spring-boot:run và frontend bằng npm install, npm run dev; mở http://localhost:5173."),
-   ("Cách 3 – MySQL: ", "chạy script docs/database/tao_csdl_mysql.sql, đặt biến môi trường kết nối rồi chạy backend với profile mysql."),
-   ("Kiểm thử: ", "cd backend → .\\mvnw.cmd test; cd frontend → npm run build.")])
-
+# ================= PHAN CUOI =================
+H1("TÀI LIỆU THAM KHẢO")
+for i, t in enumerate(["I. Sommerville, Software Engineering, 10th Edition, Pearson, 2015.", "K. Schwaber, J. Sutherland, The Scrum Guide, 2020. https://scrumguides.org", "S. Brown, The C4 model for visualising software architecture. https://c4model.com",
+    "Spring Boot Reference Documentation. https://docs.spring.io/spring-boot/", "MySQL 8.0 Reference Manual. https://dev.mysql.com/doc/refman/8.0/en/", "VNPay, Tài liệu tích hợp cổng thanh toán (sandbox). https://sandbox.vnpayment.vn/apis/",
+    "GitHub Actions Documentation. https://docs.github.com/actions", "Docker Compose Documentation. https://docs.docker.com/compose/", "Semantic Versioning 2.0.0. https://semver.org", "PIT Mutation Testing. https://pitest.org"], 1):
+    q = doc.add_paragraph(f"[{i}] {t}"); q.alignment = WD_ALIGN_PARAGRAPH.LEFT
+H1("PHỤ LỤC A. TỪ ĐIỂN DỮ LIỆU")
+P("Các bảng HoaDon và ChiTietHoaDon đã mô tả ở mục 3.2.3.")
+BANG("Bảng A.1. Thuộc tính của KhuVuc", TT, [("1", "maKV", "Khóa chính", "Số nguyên", "Lớn hơn 0, tự tăng", "Định danh khu vực"), ("2", "tenKV", "Duy nhất", "Chuỗi (50)", "Không trống", "Tên khu vực")], RT)
+BANG("Bảng A.2. Thuộc tính của Ban", TT, [("1", "maBan", "Khóa chính", "Số nguyên", "Lớn hơn 0, tự tăng", "Định danh bàn"), ("2", "tenBan", "Thường", "Chuỗi (30)", "Không trùng trong khu vực", "Tên bàn"), ("3", "soGhe", "Thường", "Số nguyên", "1 đến 20", "Số ghế"), ("4", "khuVuc", "Khóa ngoại", "Số nguyên", "Có trong KhuVuc", "Khu vực chứa bàn"), ("5", "trangThai", "Thường", "Liệt kê", "TRONG, CO_KHACH", "Tình trạng bàn")], RT)
+BANG("Bảng A.3. Thuộc tính của MonAn", TT, [("1", "maMon", "Khóa chính", "Số nguyên", "Lớn hơn 0, tự tăng", "Định danh món"), ("2", "tenMon", "Thường", "Chuỗi", "1–100 ký tự, không trùng", "Tên món"), ("3", "donGia", "Thường", "Thập phân", "Trên 0 đến 10.000.000, không lẻ", "Giá hiện tại"), ("4", "conBan", "Thường", "Đúng/Sai", "Đúng hoặc Sai", "Còn bán hay không")], RT)
+BANG("Bảng A.4. Thuộc tính của NhanVien", TT, [("1", "maNV", "Khóa chính", "Số nguyên", "Lớn hơn 0, tự tăng", "Định danh nhân viên"), ("2", "tenDangNhap", "Duy nhất", "Chuỗi (50)", "3–50 ký tự: chữ, số, dấu chấm, gạch dưới", "Tên đăng nhập"), ("3", "matKhauHash", "Thường", "Chuỗi", "Bản băm BCrypt", "Mật khẩu đã băm"), ("4", "hoTen", "Thường", "Chuỗi (100)", "1–100 ký tự", "Họ tên"), ("5", "vaiTro", "Thường", "Liệt kê", "QUAN_LY, THU_NGAN, PHUC_VU, BEP", "Vai trò"), ("6", "hoatDong", "Thường", "Đúng/Sai", "Sai là bị khóa", "Tài khoản dùng được")], RT)
+BANG("Bảng A.5. Thuộc tính của GiaoDichVnPay", TT, [("1", "maGiaoDich", "Khóa chính", "Chuỗi (40)", "maHD, ngày giờ và 3 số ngẫu nhiên", "Mã gửi sang VNPay"), ("2", "maHD", "Tham chiếu", "Số nguyên", "Mã của HoaDon", "Hóa đơn được trả"), ("3", "giamGiaPhanTram", "Thường", "Số nguyên", "0 đến 50", "% giảm lúc tạo"), ("4", "soTien", "Thường", "Thập phân", "Lớn hơn 0", "Số tiền phải trả"), ("5", "thuNgan", "Thường", "Chuỗi", "Họ tên nhân viên", "Người tạo"), ("6", "taoLuc, capNhatLuc", "Thường", "Ngày giờ", "capNhatLuc trống khi chờ", "Lúc tạo, lúc có kết quả"), ("7", "trangThai", "Thường", "Liệt kê", "CHO_THANH_TOAN, THANH_CONG, THAT_BAI", "Tình trạng"), ("8", "maPhanHoi, maGiaoDichVnp, nganHang", "Thường", "Chuỗi", "Do VNPay trả về", "Thông tin đối soát")], RT)
+H1("PHỤ LỤC B. BỘ TEST CASE ĐẦY ĐỦ")
+P(f"{len(CHINH)} ca tiêu biểu đã có ở Bảng 4.9. Bảng dưới là {len(TC)-len(CHINH)} ca còn lại, cùng lần chạy.")
+BANG("Bảng B.1. Các test case còn lại", COT, [dong_tc(m) for m in TC if m not in CHINH], RC)
+BANG("Bảng B.2. Kiểm thử tự động theo lớp", ["Lớp kiểm thử", "Nội dung", "Số ca"], [("AuthServiceTest", "Đăng nhập, khóa, đăng xuất", "4"), ("BanServiceTest", "Khu vực và bàn", "5"), ("GoiMonServiceTest", "Mở bàn, gọi món, xóa món, hủy bàn", "7"), ("BepServiceTest", "Trạng thái món", "4"), ("ThanhToanServiceTest", "Tính tiền, chặn thanh toán", "6"), ("TinhTienKhoaHanhViTest", "Khóa hành vi phần tính tiền", "15"), ("BaoCaoServiceTest", "Doanh thu, món bán chạy", "3"), ("MonAnServiceTest", "Thực đơn", "6"), ("NhanVienServiceTest", "Tài khoản, vai trò", "6"), ("VnPayServiceTest", "Chữ ký, số tiền, chống ghi nhận lặp", "7"), ("ChatbotServiceTest", "Hiểu câu hỏi, quyền", "8"), ("LuongPhucVuApiTest", "API: 401, 403, 409, 400, 404 và trọn luồng", "6"), ("BackendApplicationTests", "Khởi động ứng dụng", "1"), (("Tổng",), "", ("78",))], [5.5, 7.5, 2.5])
+H1("PHỤ LỤC C. HƯỚNG DẪN SỬ DỤNG")
+P("Mở http://localhost:5173 sau khi dựng theo mục 4.1.2. Bốn tài khoản mẫu là quanly, thungan, phucvu, bep; mật khẩu thử ghi trong README.md.")
+BANG("Bảng C.1. Các thao tác thường dùng", ["Vai trò", "Muốn", "Cách làm"], [("Phục vụ", "Mở bàn", "Sơ đồ bàn, chọn bàn trống, bấm Mở bàn"), ("Phục vụ", "Gọi món", "Chọn bàn có khách, chọn món, số lượng, ghi chú, bấm Gọi món"), ("Phục vụ", "Bỏ món gọi nhầm", "Bấm Xóa ở dòng món còn Chờ làm"), ("Bếp", "Làm món", "Bấm Bắt đầu làm, khi xong bấm Xong"), ("Thu ngân", "Thu tiền", "Chọn bàn, bấm Thanh toán, nhập giảm giá, chọn hình thức, xác nhận, in hóa đơn"), ("Quản lý", "Xem doanh thu", "Báo cáo, chọn 7 ngày, 30 ngày hoặc khoảng tùy chọn"), ("Quản lý", "Đổi giá, ngừng bán", "Thực đơn, sửa giá hoặc gạt công tắc"), ("Quản lý", "Khóa tài khoản", "Nhân viên, bấm Khóa ở dòng cần khóa"), ("Mọi người", "Hỏi nhanh", "Bấm nút chatbot, gõ câu hỏi, ví dụ “giá phở bò”")], [2.6, 3.8, 9.1])
+HINH("16_tong_quan.jpg", "Hình C.1. MH-02 Tổng quan", 12); HINH("07_quan_ly_ban.jpg", "Hình C.2. MH-09 Quản lý khu vực, bàn", 12); HINH("09_nhan_vien.jpg", "Hình C.3. MH-11 Quản lý nhân viên", 12); HINH("10_chatbot.jpg", "Hình C.4. MH-12 Chatbot", 12)
 # ---------------- Chan trang: so trang ----------------
 def chan_trang(section, kieu, bat_dau=1):
     section.footer.is_linked_to_previous = False

@@ -118,12 +118,12 @@ def erd():
     im = Image.new("RGB", (W, H), "white"); d = ImageDraw.Draw(im)
     kv = bang(d, 60, 60, 340, "KhuVuc", ["PK  maKV : BIGINT", "tenKV : VARCHAR(50) UNIQUE"])
     ban = bang(d, 60, 330, 340, "Ban", ["PK  maBan : BIGINT", "tenBan : VARCHAR(30)", "soGhe : INT",
-              "FK  khuVuc_maKV", "trangThai : TRONG | CO_KHACH"])
-    hd = bang(d, 620, 280, 400, "HoaDon", ["PK  maHD : BIGINT", "FK  ban_maBan", "nhanVienMo, thuNgan",
+              "FK  ma_kv → KhuVuc", "trangThai : TRONG | CO_KHACH"])
+    hd = bang(d, 620, 280, 400, "HoaDon", ["PK  maHD : BIGINT", "FK  ma_ban → Ban", "nhanVienMo, thuNgan",
               "gioVao, gioRa : DATETIME", "trangThai : DANG_PHUC_VU |", "      DA_THANH_TOAN | DA_HUY",
               "giamGiaPhanTram : INT", "tamTinh, tienGiam : DECIMAL", "tienVat, tongTien : DECIMAL",
               "hinhThucThanhToan"])
-    ct = bang(d, 620, 760, 400, "ChiTietHoaDon", ["PK  id : BIGINT", "FK  hoaDon_maHD", "FK  monAn_maMon",
+    ct = bang(d, 620, 760, 400, "ChiTietHoaDon", ["PK  id : BIGINT", "FK  ma_hd → HoaDon", "FK  ma_mon → MonAn",
               "tenMon, donGia (chốt lúc gọi)", "soLuong : INT, ghiChu", "trangThaiBep : CHO_LAM |",
               "      DANG_LAM | DA_XONG", "thoiGianGoi : DATETIME"])
     mon = bang(d, 1230, 800, 340, "MonAn", ["PK  maMon : BIGINT", "tenMon : VARCHAR", "donGia : DECIMAL",
@@ -264,7 +264,7 @@ def quy_trinh_git():
     fb, f = font(23, True), font(20)
     st = [("Issue Jira\nKAN-xx", XANH, XANH_NHAT), ("Nhánh\nfeature/KAN-xx-...", XANH, XANH_NHAT),
           ("Commit\n\"KAN-xx: ...\"", XANH, XANH_NHAT), ("Pull Request\n→ develop", CAM, CAM_NHAT),
-          ("Review + test\n(mvn test, npm build)", CAM, CAM_NHAT), ("Merge vào\ndevelop", LUC, LUC_NHAT),
+          ("CI + rà soát\n(GitHub Actions)", CAM, CAM_NHAT), ("Merge vào\ndevelop", LUC, LUC_NHAT),
           ("PR phát hành\ndevelop → main", LUC, LUC_NHAT)]
     w, gap, x = 215, 30, 30
     for i, (t, m, n) in enumerate(st):
@@ -273,12 +273,13 @@ def quy_trinh_git():
         if i < len(st) - 1:
             mui_ten(d, (x+w+2, 190), (x+w+gap-2, 190), dau=10)
         x += w + gap
-    d.text((30, 40), "Quy trình làm một chức năng (áp dụng cho KAN-8 → KAN-27)", font=font(26, True), fill=DEN)
+    d.text((30, 40), "Quy trình làm một chức năng ", font=font(26, True), fill=DEN)
     d.text((30, 320), "• Nhánh chính: main (bản phát hành) và develop (tích hợp). Không commit thẳng lên main.", font=f, fill=XAM)
     d.text((30, 360), "• Mỗi issue một nhánh feature, tên nhánh và commit đều mang mã issue để Jira tự liên kết.", font=f, fill=XAM)
-    d.text((30, 400), "• Đã gộp hơn 25 Pull Request trên GitHub: PR chức năng vào develop và PR phát hành develop → main.", font=f, fill=XAM)
+    d.text((30, 400), "• Mỗi Pull Request chạy pipeline CI: test, thử đột biến, lint, build, dựng và gọi thử bằng Docker.", font=f, fill=XAM)
     d.text((30, 440), "• Issue chuyển To Do → In Progress → In Review → Done theo trạng thái PR.", font=f, fill=XAM)
     im.save(os.path.join(OUT, "sd_quy_trinh_git.png"))
 
-for fn in (use_case, erd, kien_truc, tuan_tu, trang_thai, quy_trinh_git):
+if __name__ == "__main__":
+  for fn in (use_case, erd, kien_truc, tuan_tu, trang_thai, quy_trinh_git):
     fn(); print("ok", fn.__name__)

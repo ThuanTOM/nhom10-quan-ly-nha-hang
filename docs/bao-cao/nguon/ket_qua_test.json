@@ -1,0 +1,206 @@
+{
+ "ngay": "2026-12-24 09:57:36.900257",
+ "tc": [
+  {
+   "ma": "AUTH-01",
+   "dat": true,
+   "http": 200,
+   "ghi": "cap token"
+  },
+  {
+   "ma": "AUTH-02",
+   "dat": true,
+   "http": 401,
+   "ghi": "Sai tên đăng nhập hoặc mật khẩu"
+  },
+  {
+   "ma": "AUTH-03",
+   "dat": true,
+   "http": 401,
+   "ghi": "Bạn chưa đăng nhập hoặc phiên đã hết hạn"
+  },
+  {
+   "ma": "AUTH-04",
+   "dat": true,
+   "http": 403,
+   "ghi": "Bạn không có quyền dùng chức năng này"
+  },
+  {
+   "ma": "BAN-01",
+   "dat": true,
+   "http": 200,
+   "ghi": "12 ban"
+  },
+  {
+   "ma": "BAN-02",
+   "dat": true,
+   "http": 200,
+   "ghi": "HD trang thai DANG_PHUC_VU"
+  },
+  {
+   "ma": "BAN-03",
+   "dat": true,
+   "http": 409,
+   "ghi": "Bàn 1 đang có khách"
+  },
+  {
+   "ma": "GM-01",
+   "dat": true,
+   "http": 200,
+   "ghi": "tam tinh 110000.0"
+  },
+  {
+   "ma": "GM-02",
+   "dat": true,
+   "http": 400,
+   "ghi": "Lẩu thái đã ngừng bán"
+  },
+  {
+   "ma": "GM-03",
+   "dat": true,
+   "http": 400,
+   "ghi": "Số lượng từ 1 đến 50"
+  },
+  {
+   "ma": "GM-04",
+   "dat": true,
+   "http": 409,
+   "ghi": "Bàn đã gọi món, không hủy được"
+  },
+  {
+   "ma": "GM-05",
+   "dat": true,
+   "http": 200,
+   "ghi": "tam tinh 230000.0"
+  },
+  {
+   "ma": "BEP-01",
+   "dat": true,
+   "http": 200,
+   "ghi": "Phở bò > Bò lúc lắc"
+  },
+  {
+   "ma": "BEP-02",
+   "dat": true,
+   "http": 200,
+   "ghi": "DANG_LAM"
+  },
+  {
+   "ma": "GM-06",
+   "dat": true,
+   "http": 409,
+   "ghi": "Phở bò bếp đã làm, không xóa được"
+  },
+  {
+   "ma": "BEP-03",
+   "dat": true,
+   "http": 400,
+   "ghi": "Không thể chuyển Phở bò về trạng thái trước"
+  },
+  {
+   "ma": "TT-01",
+   "dat": true,
+   "http": 409,
+   "ghi": "Còn 2 món bếp chưa làm xong, chưa thanh toán được"
+  },
+  {
+   "ma": "TT-02",
+   "dat": true,
+   "http": 200,
+   "ghi": "giam 23000, VAT 16560, tong 223560.0"
+  },
+  {
+   "ma": "TT-03",
+   "dat": true,
+   "http": 400,
+   "ghi": "Giảm giá từ 0 đến 50%"
+  },
+  {
+   "ma": "TT-04",
+   "dat": true,
+   "http": 403,
+   "ghi": "Bạn không có quyền dùng chức năng này"
+  },
+  {
+   "ma": "TT-05",
+   "dat": true,
+   "http": 200,
+   "ghi": "tong 223560.0, ban TRONG"
+  },
+  {
+   "ma": "TT-06",
+   "dat": true,
+   "http": 409,
+   "ghi": "Hóa đơn đã đóng"
+  },
+  {
+   "ma": "BC-01",
+   "dat": true,
+   "http": 200,
+   "ghi": "1 HD, 223560.0; ban chay: Phở bò"
+  },
+  {
+   "ma": "BC-02",
+   "dat": true,
+   "http": 400,
+   "ghi": "Từ ngày phải trước hoặc bằng đến ngày"
+  },
+  {
+   "ma": "DM-01",
+   "dat": true,
+   "http": 409,
+   "ghi": "Khu vực còn bàn, hãy chuyển hoặc xóa bàn trước"
+  },
+  {
+   "ma": "DM-02",
+   "dat": true,
+   "http": 400,
+   "ghi": "Món \"phở BÒ\" đã có trong thực đơn"
+  },
+  {
+   "ma": "NV-00",
+   "dat": true,
+   "http": 200,
+   "ghi": "khong lo matKhauHash"
+  },
+  {
+   "ma": "DM-03",
+   "dat": true,
+   "http": 409,
+   "ghi": "Bạn không thể tự khóa tài khoản của mình"
+  },
+  {
+   "ma": "DM-04",
+   "dat": true,
+   "http": 403,
+   "ghi": "phien cu 401; Tài khoản đã bị khóa"
+  },
+  {
+   "ma": "CB-01",
+   "dat": true,
+   "http": 200,
+   "ghi": "{\"noiDung\": \"Phở bò giá 55.000 đ, đang bán.\"}"
+  },
+  {
+   "ma": "VNP-01",
+   "dat": true,
+   "http": 503,
+   "ghi": "Chưa cấu hình VNPay (thiếu VNPAY_TMN_CODE / VNPAY_HASH_SECRET trên máy chủ)"
+  }
+ ],
+ "thoigian": {
+  "so-do-ban": {
+   "n": 400,
+   "tb": 15.1,
+   "p95": 26.6,
+   "max": 42.5
+  },
+  "goi-mon": {
+   "n": 400,
+   "tb": 13.5,
+   "p95": 26.1,
+   "max": 37.6
+  }
+ },
+ "loi": 0
+}
