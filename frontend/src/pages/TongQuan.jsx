@@ -216,7 +216,7 @@ export default function TongQuan({ onDieuHuong }) {
                   <div className="the-dau">
                     <div>
                       <h3 id="tq-doanh-thu-tieu-de">Doanh thu theo ngày</h3>
-                      <p className="mo-ta">7 ngày gần nhất · đơn vị đồng</p>
+                      <p className="mo-ta">7 ngày gần nhất · đơn vị đồng · đã trừ giảm giá, đã gồm VAT</p>
                     </div>
                     <span className="nhan nhan-vang">{bc.soHoaDon} hóa đơn</span>
                   </div>
@@ -306,7 +306,7 @@ export default function TongQuan({ onDieuHuong }) {
                   <div className="the-dau">
                     <div>
                       <h3 id="tq-ban-chay-tieu-de">Món bán chạy</h3>
-                      <p className="mo-ta">Theo số phần trong 7 ngày</p>
+                      <p className="mo-ta">Theo số phần trong 7 ngày · tiền chưa gồm VAT</p>
                     </div>
                     <span className="chi-so__icon" aria-hidden="true">
                       <TopSellersIcon size={22} strokeWidth={2.2} />

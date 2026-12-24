@@ -594,6 +594,7 @@ BANG("Bảng 4.10. Các lỗi đã ghi nhận", ["Mã", "Mô tả, cách tái hi
     ("KAN-44", "Chữ trên mọi nút bị viết hoa", "Mặc định của Material UI", "Đặt textTransform: none trong theme", "Đã đóng"),
     ("KAN-45", "Mở cổng 5173 trên Codespaces báo lỗi 502", "Nhiều khả năng do cổng được chuyển tiếp trước khi Vite chạy xong", "Dừng rồi thêm lại cổng 5173; ghi vào mục xử lý lỗi của README", "Đã đóng"),
     ("KAN-46", "Nút Xóa trong bảng gọi món bị che", "Bảng rộng hơn khung sau khi đổi giao diện", "Sửa CSS bảng gọi món, pull request #29", "Đã sửa"),
+    ("Chưa tạo issue", "Thu tiền xong, để yên tối đa 10 giây: cửa sổ hóa đơn tự biến mất, chưa kịp in", "Sơ đồ bàn tự làm mới, bàn đã trống nên hóa đơn đang xem bị xóa", "Cửa sổ thanh toán giữ hóa đơn riêng tới khi được đóng (SoDoBan.jsx, bản 1.0.1)", "Đã sửa"),
     ("Chưa tạo issue", "Màn hình thấp: nút chatbot nổi che nút ở góc phải dưới", "Nút nổi có vị trí cố định", "Chưa sửa; tạm thời cuộn trang", "Còn mở")], [1.9, 4.6, 3.6, 3.7, 1.8])
 H3("4.2.5. Màn hình và báo biểu")
 P("Ảnh chụp ngày 23/12/2026 trên bản chạy thử, dữ liệu giả lập ở mục 4.2.2. Dưới mỗi ảnh là số liệu đã dùng.")
@@ -610,9 +611,9 @@ P("Ảnh của Tổng quan, Quản lý bàn, Nhân viên và Chatbot nằm ở P
 
 H2("4.3. Phát hành và bảo trì")
 H3("4.3.1. Bản phát hành")
-P("Phiên bản đánh số CHÍNH.PHỤ.VÁ theo Semantic Versioning [9]. Bản nộp mang số 1.0.0; khi phát hành, nhánh main được gắn thẻ v1.0.0. Nội dung thay đổi ghi trong CHANGELOG.md.")
+P("Phiên bản đánh số CHÍNH.PHỤ.VÁ theo Semantic Versioning [9]. Bản nộp mang số 1.0.1; khi phát hành, nhánh main được gắn thẻ v1.0.1. Nội dung thay đổi ghi trong CHANGELOG.md.")
 BANG("Bảng 4.11. Danh sách thành phần cấu hình", ["Thành phần", "Vị trí", "Kiểm soát phiên bản"], [
-    ("Mã nguồn", "backend/, frontend/", "Git, version 1.0.0 trong pom.xml và package.json"), ("Thư viện", "pom.xml, package-lock.json", "Khóa phiên bản trong tệp"),
+    ("Mã nguồn", "backend/, frontend/", "Git, version 1.0.1 trong pom.xml và package.json"), ("Thư viện", "pom.xml, package-lock.json", "Khóa phiên bản trong tệp"),
     ("Môi trường chạy", "Dockerfile, docker-compose.yml, nginx.conf", "Git, ảnh nền ghi rõ phiên bản"), ("Pipeline", ".github/workflows/ci.yml", "Git"),
     ("CSDL", "docs/database/, lớp thực thể", "Git; bảng do Hibernate tạo"), ("Tài liệu", "README.md, CHANGELOG.md, docs/", "Git"),
     ("Khóa VNPay, mật khẩu CSDL thật", "Biến môi trường trên máy chạy", "Không đưa vào Git")], [4, 6, 5.5])
