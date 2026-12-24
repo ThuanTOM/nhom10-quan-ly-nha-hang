@@ -202,7 +202,7 @@ export default function BaoCao() {
               <div className="the-dau">
                 <div>
                   <h3 id="bc-bieu-do-tieu-de">Doanh thu theo ngày</h3>
-                  <p className="mo-ta">Đơn vị đồng · gạch chân trục thời gian</p>
+                  <p className="mo-ta">Đơn vị đồng · đã trừ giảm giá, đã gồm VAT</p>
                 </div>
                 <span className="nhan nhan-vang">{bc.soHoaDon} hóa đơn</span>
               </div>
@@ -253,7 +253,10 @@ export default function BaoCao() {
 
               <section className="the" aria-labelledby="bc-mon-tieu-de">
                 <div className="the-dau">
-                  <h3 id="bc-mon-tieu-de">Món bán chạy</h3>
+                  <div>
+                    <h3 id="bc-mon-tieu-de">Món bán chạy</h3>
+                    <p className="mo-ta">Tính theo giá món, chưa trừ giảm giá, chưa gồm VAT</p>
+                  </div>
                   <span className="chi-so__icon" aria-hidden="true"><TrophyOutlined /></span>
                 </div>
                 {bc.monBanChay.length === 0 ? (

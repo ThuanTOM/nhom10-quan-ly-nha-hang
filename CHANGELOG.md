@@ -2,6 +2,14 @@
 
 Đánh số theo `CHÍNH.PHỤ.VÁ`: tăng CHÍNH khi thay đổi làm bản cũ không dùng được, tăng PHỤ khi thêm chức năng, tăng VÁ khi sửa lỗi.
 
+## [1.0.1] - 2026-12-24
+
+### Đã sửa
+- Thu tiền xong, cửa sổ hóa đơn tự biến mất khi sơ đồ bàn làm mới, chưa kịp in; sau đó cửa sổ thanh toán có thể tự bật ở bàn khác.
+
+### Thay đổi
+- Báo cáo và Tổng quan ghi rõ doanh thu đã trừ giảm giá, đã gồm VAT; tiền ở Món bán chạy tính theo giá món.
+
 ## [1.0.0] - 2026-12-24
 
 Bản phát hành đầu tiên có thẻ phiên bản.
