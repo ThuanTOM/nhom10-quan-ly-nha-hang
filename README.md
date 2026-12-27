@@ -4,6 +4,14 @@
 
 Đồ án môn **Công nghệ phần mềm**. Phần mềm quản lý nhà hàng: sơ đồ bàn, gọi món, màn hình bếp, thanh toán (tiền mặt / chuyển khoản / thẻ / VNPay), báo cáo doanh thu, quản lý thực đơn – bàn – nhân viên, chatbot hỗ trợ.
 
+## Tài liệu nộp
+
+| Tài liệu | File |
+|---|---|
+| Báo cáo (xem ngay trên web) | [PDF](docs/bao-cao/Nhom10-BaoCao-QuanLyNhaHang.pdf) |
+| Báo cáo (tải về) | [Word](docs/bao-cao/Nhom10-BaoCao-QuanLyNhaHang.docx) |
+| Slide thuyết trình (tải về) | [PowerPoint](docs/bao-cao/Nhom10-ThuyetTrinh-QuanLyNhaHang.pptx) |
+
 ## Mục lục
 1. [Công nghệ](#công-nghệ)
 2. [Cách nhanh nhất: chạy trên GitHub Codespaces](#cách-1-chạy-trên-github-codespaces-không-cần-cài-gì)
